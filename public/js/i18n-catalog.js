@@ -45,7 +45,7 @@ const DICE_IT = {
   artist_r: ['Dado d\'artista (rosso)', 'Artista', 'Un dado dipinto di rosso da un artista.'],
   artist_b: ['Dado d\'artista (blu)', 'Artista', 'Un dado dipinto di blu da un artista.'],
   italia_sunny_edition: ['Dado del Nobile Don Grazimille', 'Grazimille', 'Un dado regalo speciale nei colori della gualdrappa scarlatta con un cavallo nero rampante — un ringraziamento agli amici dall\'Italia. Dado onesto, disponibile in qualsiasi modalità.'],
-  italia_tricolore: ['Dado del Tricolore Italiano', 'Italia', 'Un dado regalo speciale nei colori della bandiera italiana con un cavallo nero rampante — un ringraziamento agli amici dall\'Italia. Dado onesto, disponibile in qualsiasi modalità.'],
+  italia_tricolore: ['Dado del Signor Grazie', 'Grazie', 'Un dado regalo speciale nei colori della bandiera italiana con un cavallo nero rampante — un ringraziamento agli amici dall\'Italia. Dado onesto, disponibile in qualsiasi modalità.'],
 };
 
 // id: [name, description template]
@@ -70,7 +70,7 @@ const RU_SHORT = {
   pie: 'Пирог',
   normal: 'Обычная',
   italia_sunny_edition: 'Грацимилле',
-  italia_tricolore: 'Италия',
+  italia_tricolore: 'Грацие',
 };
 
 const BOT_NAMES_IT = {
