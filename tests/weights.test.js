@@ -16,10 +16,10 @@ test('fairness baseline: normal die stays within 16.0..17.4% per face over 100k 
   });
 });
 
-test('catalog has 40 dice with unique ids and colors', () => {
-  assert.equal(DICE_TYPES.length, 40);
-  assert.equal(new Set(DICE_TYPES.map((d) => d.id)).size, 40);
-  assert.equal(new Set(DICE_TYPES.map((d) => d.color)).size, 40);
+test('catalog has 42 dice with unique ids and colors', () => {
+  assert.equal(DICE_TYPES.length, 42);
+  assert.equal(new Set(DICE_TYPES.map((d) => d.id)).size, 42);
+  assert.equal(new Set(DICE_TYPES.map((d) => d.color)).size, 42);
   for (const dt of DICE_TYPES) {
     assert.match(dt.color, /^#[0-9a-f]{6}$/, dt.id);
     assert.equal(dt.weights.length, 6, dt.id);

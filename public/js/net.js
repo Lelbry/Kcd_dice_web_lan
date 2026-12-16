@@ -10,20 +10,24 @@ export class Net {
 
   connect() {
     if (!this.alive) return;
+    let ws;
     try {
-      this.ws = new WebSocket(this.url);
+      ws = new WebSocket(this.url);
+      this.ws = ws;
     } catch {
       this._retry();
       return;
     }
 
-    this.ws.addEventListener('open', () => {
+    ws.addEventListener('open', () => {
+      if (this.ws !== ws) return;
       this.backoff = 500;
       this.opened = true;
       this._call('onOpen');
     });
 
-    this.ws.addEventListener('message', (e) => {
+    ws.addEventListener('message', (e) => {
+      if (this.ws !== ws) return;
       let msg;
       try { msg = JSON.parse(e.data); } catch { return; }
       if (!msg || typeof msg.type !== 'string') return;
@@ -46,15 +50,16 @@ export class Net {
       }
     });
 
-    this.ws.addEventListener('close', () => {
+    ws.addEventListener('close', () => {
+      if (this.ws !== ws) return;
       const wasOpen = this.opened;
       this.opened = false;
       this._call('onClose', wasOpen);
       this._retry();
     });
 
-    this.ws.addEventListener('error', () => {
-      try { this.ws.close(); } catch {}
+    ws.addEventListener('error', () => {
+      try { ws.close(); } catch {}
     });
   }
 
@@ -83,7 +88,10 @@ export class Net {
   }
 
   reconnect() {
-    try { if (this.ws) this.ws.close(); } catch {}
+    const old = this.ws;
+    this.ws = null;
+    this.opened = false;
+    try { if (old) old.close(); } catch {}
     this.backoff = 500;
     this.connect();
   }

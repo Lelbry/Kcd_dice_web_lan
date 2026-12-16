@@ -35,3 +35,7 @@ $RECYCLE.BIN/
 SSH-ENVIRONMENT-SETUP.md
 docs/DEPLOYMENT.md
 docs/DEPLOYMENT.docx
+
+# local database / sqlite files
+data/
+*.db*

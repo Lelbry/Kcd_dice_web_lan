@@ -48,4 +48,5 @@ export const FACE_GLYPHS = {
     '<circle cx="12" cy="12" r="7"/>' +
     '<circle cx="9.5" cy="9.5" r="2.2" fill="#fff" opacity=".85"/>',
   ),
+  prancing_horse: '<img class="glyph-img" src="/img/prancing-horse.png?v=2.14.6" alt="" aria-hidden="true" />',
 };

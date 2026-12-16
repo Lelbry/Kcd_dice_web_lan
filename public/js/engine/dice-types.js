@@ -342,6 +342,26 @@ export const DICE_TYPES = [
     color: '#2a5fd4',
     special: false,
   },
+  {
+    id: 'italia_sunny_edition',
+    name: 'Кость благородного дона Грацимилле',
+    description: 'Особая подарочная кость в цветах алой попоны со вздыбленным чёрным конём — благодарность друзьям из Италии. Честная кость, доступная в любом режиме.',
+    weights: [1, 1, 1, 1, 1, 1],
+    color: '#b81d24',
+    special: false,
+    unlockable: true,
+    faceGlyphs: { 1: 'prancing_horse' },
+  },
+  {
+    id: 'italia_tricolore',
+    name: 'Кость итальянского триколора',
+    description: 'Особая подарочная кость в цветах итальянского флага со вздыбленным чёрным конём — благодарность друзьям из Италии. Честная кость, доступная в любом режиме.',
+    weights: [1, 1, 1, 1, 1, 1],
+    color: '#138a3e',
+    special: false,
+    unlockable: true,
+    faceGlyphs: { 1: 'prancing_horse' },
+  },
 ];
 
 export const DICE_TYPES_MAP = Object.fromEntries(DICE_TYPES.map((d) => [d.id, d]));
@@ -352,8 +372,16 @@ export function modeAllowsSpecialDice(mode) {
   return !GAME_MODES[mode] || GAME_MODES[mode].allowSpecialDice !== false;
 }
 
+function isUnlocked(unlockedIds, id) {
+  if (!unlockedIds) return false;
+  if (typeof unlockedIds.has === 'function') return unlockedIds.has(id);
+  if (Array.isArray(unlockedIds)) return unlockedIds.indexOf(id) !== -1;
+  return false;
+}
+
 // Cosmetic dice (special: false) are unlimited; cheating dice are capped per mode.
-export function validateLoadoutArray(loadout, mode = 'pocket') {
+// Unlockable cosmetic dice additionally require an explicit unlock id.
+export function validateLoadoutArray(loadout, mode = 'pocket', unlockedIds = null) {
   if (!Array.isArray(loadout) || loadout.length !== 6) return null;
   const allowSpecial = modeAllowsSpecialDice(mode);
   const counts = {};
@@ -361,6 +389,7 @@ export function validateLoadoutArray(loadout, mode = 'pocket') {
   for (const id of loadout) {
     const dt = DICE_TYPES_MAP[id];
     if (!dt) return null;
+    if (dt.unlockable && !isUnlocked(unlockedIds, id)) return null;
     if (!dt.special) continue;
     if (!allowSpecial) return null;
     specials++;
@@ -372,7 +401,7 @@ export function validateLoadoutArray(loadout, mode = 'pocket') {
 }
 
 // Replace every die the mode does not allow with a normal one, keeping the rest in place.
-export function sanitizeLoadout(loadout, mode) {
+export function sanitizeLoadout(loadout, mode, unlockedIds = null) {
   if (!Array.isArray(loadout) || loadout.length !== 6) return [...DEFAULT_LOADOUT];
   const allowSpecial = modeAllowsSpecialDice(mode);
   const counts = {};
@@ -380,6 +409,7 @@ export function sanitizeLoadout(loadout, mode) {
   return loadout.map((id) => {
     const dt = DICE_TYPES_MAP[id];
     if (!dt) return 'normal';
+    if (dt.unlockable && !isUnlocked(unlockedIds, id)) return 'normal';
     if (!dt.special) return id;
     if (!allowSpecial || specials >= MAX_SPECIAL_DICE || (counts[id] || 0) >= MAX_SAME_SPECIAL) return 'normal';
     specials++;

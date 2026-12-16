@@ -1,4 +1,6 @@
 // A small popover that explains a die or a badge the player cannot otherwise interact with.
+import { t } from './i18n.js';
+
 let card = null;
 let anchorKey = null;
 
@@ -37,6 +39,7 @@ export function toggleInfoCard(anchor, content, key) {
   }
   anchorKey = key;
   el.innerHTML = '';
+  el.setAttribute('aria-label', t('die.inspect_title'));
   el.appendChild(content);
   el.hidden = false;
 

@@ -45,15 +45,25 @@ function rollDiceWeighted(typeIds) {
   return rollWeightsFor(typeIds).map((w) => rollWeighted(w));
 }
 
+function toUnlockSet(unlockedIds) {
+  if (unlockedIds instanceof Set) return new Set(unlockedIds);
+  if (Array.isArray(unlockedIds)) return new Set(unlockedIds.filter((id) => typeof id === 'string'));
+  return new Set();
+}
+
 export class GameRoom {
   constructor({
     farklePassDelayMs = FARKLE_PASS_DELAY_MS,
     farkleRescueDelayMs = FARKLE_RESCUE_DELAY_MS,
     startCountdownMs = START_COUNTDOWN_MS,
+    onMatchFinished = null,
   } = {}) {
     this.farklePassDelayMs = farklePassDelayMs;
     this.farkleRescueDelayMs = farkleRescueDelayMs;
     this.startCountdownMs = startCountdownMs;
+    this.onMatchFinished = typeof onMatchFinished === 'function' ? onMatchFinished : null;
+    this.gameStartedAt = null;
+    this._matchRecorded = false;
     // Shared by both players: any of them may change these in the lobby, which clears everyone's ready.
     this.settings = { mode: DEFAULT_GAME_MODE, targetScore: GAME_MODES[DEFAULT_GAME_MODE].defaultTarget, tier: DEFAULT_BADGE_TIER };
     this.startTimer = null;
@@ -114,7 +124,10 @@ export class GameRoom {
     return null;
   }
 
-  addPlayer(clientId, name, socket, color = DEFAULT_DICE_COLOR) {
+  addPlayer(clientId, name, socket, color = DEFAULT_DICE_COLOR, options = {}) {
+    const opts = options && typeof options === 'object' ? options : {};
+    const hasUserId = Object.prototype.hasOwnProperty.call(opts, 'userId');
+    const hasUnlocks = Object.prototype.hasOwnProperty.call(opts, 'unlocks');
     const existing = this.players.find((p) => p.clientId === clientId);
     if (existing) {
       if (existing.releaseTimer) {
@@ -125,6 +138,8 @@ export class GameRoom {
       existing.connected = true;
       if (name) existing.name = name;
       if (color) existing.color = color;
+      if (hasUserId) existing.userId = opts.userId || null;
+      if (hasUnlocks) existing.unlocks = toUnlockSet(opts.unlocks);
       this._lobbyChanged();
       this._sendTo(existing, { type: ServerMsg.EVENT, payload: { type: 'reconnected', playerId: existing.id } });
       return { player: existing, isNew: false };
@@ -147,6 +162,8 @@ export class GameRoom {
       loadout: [...DEFAULT_LOADOUT],
       badge: DEFAULT_BADGE,
       ready: false,
+      userId: opts.userId || null,
+      unlocks: toUnlockSet(opts.unlocks),
     };
     this.players.push(player);
     this._lobbyChanged();
@@ -177,6 +194,8 @@ export class GameRoom {
       loadout: [...DEFAULT_LOADOUT],
       badge: DEFAULT_BADGE,
       ready: true, // a bot has nothing to choose
+      userId: null,
+      unlocks: new Set(),
     };
     this.players.push(bot);
     this._lobbyChanged();
@@ -246,7 +265,7 @@ export class GameRoom {
 
     // SET_LOADOUT — приемлемо в любой фазе (применяется при следующем броске)
     if (msg.type === ClientMsg.SET_LOADOUT) {
-      const v = validateLoadout(msg.payload);
+      const v = validateLoadout(msg.payload, player.unlocks);
       if (!v) return this._sendError(player, 'bad_loadout');
       if (this.phase === 'lobby' && !player.isBot && v.loadout.join(',') !== (player.loadout || []).join(',')) player.ready = false;
       player.loadout = v.loadout;
@@ -318,6 +337,7 @@ export class GameRoom {
         this._broadcastEvent({ type: 'surrendered', playerId: player.id });
         this._pushHistory({ type: 'won', playerId: opponent.id });
         this._broadcastEvent({ type: 'won', playerId: opponent.id });
+        this._recordMatchFinished(opponent.id, true);
         this._broadcastState();
         return;
       }
@@ -400,7 +420,7 @@ export class GameRoom {
       }
       p.gameLoadout = p.isBot
         ? generateBotLoadout(this.gameMode)
-        : sanitizeLoadout(p.loadout, this.gameMode);
+        : sanitizeLoadout(p.loadout, this.gameMode, p.unlocks);
       this._setupBadge(p);
     }
     // Случайный первый игрок при каждом старте партии (через crypto.randomInt).
@@ -409,6 +429,8 @@ export class GameRoom {
     this.winnerId = null;
     this.history = [];
     this.phase = 'playing';
+    this.gameStartedAt = Date.now();
+    this._matchRecorded = false;
     const firstPlayerId = this.players[this.currentPlayerIdx].id;
     this._pushHistory({ type: 'game_started', targetScore: this.targetScore, firstPlayerId });
     for (const p of this.players) {
@@ -622,6 +644,7 @@ export class GameRoom {
         this.winnerId = player.id;
         this._pushHistory({ type: 'won', playerId: player.id });
         this._broadcastEvent({ type: 'won', playerId: player.id });
+        this._recordMatchFinished(player.id, false);
         this._broadcastState();
         return;
       }
@@ -680,6 +703,44 @@ export class GameRoom {
     this.history.push({ ts: Date.now(), ...entry });
     if (this.history.length > HISTORY_LIMIT) {
       this.history.splice(0, this.history.length - HISTORY_LIMIT);
+    }
+  }
+
+  _recordMatchFinished(winnerId, surrendered = false) {
+    if (this._matchRecorded) return;
+    this._matchRecorded = true;
+    if (!this.onMatchFinished) return;
+    const p1 = this.players[0] || null;
+    const p2 = this.players[1] || null;
+    let winnerSlot = 0;
+    if (p1 && p1.id === winnerId) winnerSlot = 1;
+    else if (p2 && p2.id === winnerId) winnerSlot = 2;
+    const winner = winnerSlot === 1 ? p1 : winnerSlot === 2 ? p2 : null;
+    const data = {
+      mode: this.gameMode,
+      targetScore: this.targetScore,
+      tier: this.settings.tier,
+      isBot: this.players.some((p) => p.isBot),
+      p1: {
+        userId: p1 && p1.userId ? p1.userId : null,
+        name: p1 ? p1.name : 'Player 1',
+        score: p1 ? p1.totalScore : 0,
+      },
+      p2: {
+        userId: p2 && p2.userId ? p2.userId : null,
+        name: p2 ? p2.name : 'Player 2',
+        score: p2 ? p2.totalScore : 0,
+      },
+      winnerSlot,
+      winnerUserId: winner && winner.userId ? winner.userId : null,
+      surrendered: !!surrendered,
+      startedAt: this.gameStartedAt,
+      finishedAt: Date.now(),
+    };
+    try {
+      this.onMatchFinished(data);
+    } catch (err) {
+      console.error('[room] onMatchFinished failed:', err);
     }
   }
 

@@ -4,8 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Кости — KCD2</title>
-  <link rel="stylesheet" href="/styles/main.css?v=2.13.0" />
-  <link rel="stylesheet" href="/styles/dice.css?v=2.13.0" />
+  <link rel="stylesheet" href="/styles/main.css?v=2.14.6" />
+  <link rel="stylesheet" href="/styles/dice.css?v=2.14.6" />
+  <link rel="stylesheet" href="/styles/auth.css?v=2.14.6" />
   <script>
     // If the game script fails to start (old browser, stale cache, blocked file), say so on screen:
     // phones have no console to look at.
@@ -68,7 +69,7 @@
         // A failed module import only names main.js. Load every module on its own to find the one that breaks.
         // main.js is fetched but not imported: importing it would start a second copy of the game.
         var MODULES = ['engine/rules', 'engine/scoring', 'engine/validate', 'engine/dice-types', 'engine/badges',
-          'color', 'glyphs', 'infocard', 'music', 'net', 'scatter', 'state', 'badges', 'ui', 'main'];
+          'color', 'glyphs', 'i18n', 'i18n-catalog', 'infocard', 'music', 'net', 'scatter', 'state', 'badges', 'ui', 'auth', 'main'];
         var dynImport = null;
         try { dynImport = new Function('u', 'return import(u)'); } catch (e) {}
         var found = [];
@@ -96,39 +97,43 @@
 <body>
   <div id="app">
     <header class="topbar">
-      <div class="brand">Кости <span class="subtle">— KCD2</span></div>
+      <div class="brand"><span data-i18n="brand.name">Кости</span> <span class="subtle">— KCD2</span></div>
       <div class="music-controls">
-        <button id="mute-btn" class="ghost icon" title="Звук / без звука" aria-label="mute">🔊</button>
-        <input id="volume-slider" class="volume-input" type="range" min="0" max="100" step="1" title="Громкость музыки" />
-        <button id="prev-btn" class="ghost icon" title="Предыдущий трек" aria-label="prev">⏮</button>
-        <button id="skip-btn" class="ghost icon" title="Пропустить трек" aria-label="skip">⏭</button>
+        <button id="mute-btn" class="ghost icon" title="Звук / без звука" aria-label="mute" data-i18n-title="topbar.mute.title" data-i18n-aria="topbar.mute.title">🔊</button>
+        <input id="volume-slider" class="volume-input" type="range" min="0" max="100" step="1" title="Громкость музыки" data-i18n-title="topbar.music.volume" data-i18n-aria="topbar.music.volume" />
+        <button id="prev-btn" class="ghost icon" title="Предыдущий трек" aria-label="prev" data-i18n-title="topbar.prev" data-i18n-aria="topbar.prev">⏮</button>
+        <button id="skip-btn" class="ghost icon" title="Пропустить трек" aria-label="skip" data-i18n-title="topbar.skip" data-i18n-aria="topbar.skip">⏭</button>
       </div>
-      <div class="brightness-control" title="Яркость кубиков (локальная)">
+      <div class="brightness-control" title="Яркость кубиков (локальная)" data-i18n-title="topbar.brightness.title">
         <span class="brightness-icon" aria-hidden="true">☼</span>
-        <input id="brightness-slider" class="brightness-input" type="range" min="0" max="100" step="1" />
+        <input id="brightness-slider" class="brightness-input" type="range" min="0" max="100" step="1" data-i18n-aria="topbar.brightness.aria" />
       </div>
-      <button id="log-toggle" class="ghost">Лог</button>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Язык / Lingua" data-i18n-aria="lang.aria"><button type="button" class="lang-btn" data-lang="ru">RU</button><button type="button" class="lang-btn" data-lang="it">IT</button></div>
+      <div class="auth-area" id="auth-area">
+        <button id="auth-login-btn" class="ghost auth-login-btn" type="button" data-i18n="auth.login">Войти</button>
+        <button id="auth-avatar-btn" class="auth-avatar-btn" type="button" hidden aria-label="Профиль"></button>
+      </div>
       <div id="sound-panel" class="sound-panel" hidden>
         <div class="sound-panel-row">
-          <button id="panel-mute-btn" class="ghost icon" title="Звук / без звука" aria-label="mute">🔊</button>
-          <input class="volume-input" type="range" min="0" max="100" step="1" aria-label="Громкость музыки" />
+          <button id="panel-mute-btn" class="ghost icon" title="Звук / без звука" aria-label="mute" data-i18n-title="topbar.mute.title" data-i18n-aria="topbar.mute.title">🔊</button>
+          <input class="volume-input" type="range" min="0" max="100" step="1" aria-label="Громкость музыки" data-i18n-aria="topbar.sound.panel.volume" />
         </div>
         <div class="sound-panel-row">
           <span class="brightness-icon" aria-hidden="true">☼</span>
-          <input class="brightness-input" type="range" min="0" max="100" step="1" aria-label="Яркость кубиков" />
+          <input class="brightness-input" type="range" min="0" max="100" step="1" aria-label="Яркость кубиков" data-i18n-aria="topbar.sound.panel.brightness" />
         </div>
       </div>
     </header>
 
     <section id="lobby-select" class="screen" hidden>
       <div class="lobby-card">
-        <h1>Кости — Онлайн</h1>
+        <h1 data-i18n="lobby.title">Кости — Онлайн</h1>
         <div class="lobby-actions">
-          <button id="create-lobby-btn" class="primary large">Создать лобби</button>
-          <div class="lobby-divider"><span>или</span></div>
+          <button id="create-lobby-btn" class="primary large" data-i18n="lobby.create">Создать лобби</button>
+          <div class="lobby-divider"><span data-i18n="lobby.or">или</span></div>
           <div class="form-row">
-            <input id="join-code-input" type="text" maxlength="5" placeholder="Код лобби" class="code-input" />
-            <button id="join-lobby-btn" class="primary">Присоединиться</button>
+            <input id="join-code-input" type="text" maxlength="5" placeholder="Код лобби" class="code-input" data-i18n-placeholder="lobby.code.placeholder" />
+            <button id="join-lobby-btn" class="primary" data-i18n="lobby.join">Присоединиться</button>
           </div>
         </div>
         <p id="lobby-select-error" class="error-text" hidden></p>
@@ -137,75 +142,75 @@
 
     <section id="lobby-waiting" class="screen" hidden>
       <div class="lobby-card">
-        <h1>Лобби</h1>
+        <h1 data-i18n="lobby.waiting.title">Лобби</h1>
         <div class="lobby-code-display">
-          <span class="label">Код:</span>
+          <span class="label" data-i18n="lobby.code.label">Код:</span>
           <span class="code" id="lobby-code-text"></span>
-          <button id="copy-code-btn" class="ghost small" title="Скопировать">📋</button>
+          <button id="copy-code-btn" class="ghost small" title="Скопировать" data-i18n-title="common.copy">📋</button>
         </div>
         <div class="lobby-link-display">
-          <span class="label">Ссылка:</span>
+          <span class="label" data-i18n="lobby.link.label">Ссылка:</span>
           <input id="lobby-link-input" type="text" readonly class="link-input" />
-          <button id="copy-link-btn" class="ghost small" title="Скопировать">📋</button>
+          <button id="copy-link-btn" class="ghost small" title="Скопировать" data-i18n-title="common.copy">📋</button>
         </div>
         <div class="form-row">
-          <label for="name-input">Имя:</label>
+          <label for="name-input" data-i18n="lobby.name.label">Имя:</label>
           <input id="name-input" type="text" maxlength="20" />
-          <button id="set-name-btn" class="primary">Сохранить</button>
+          <button id="set-name-btn" class="primary" data-i18n="common.save">Сохранить</button>
         </div>
         <div class="mode-selector" id="mode-selector">
-          <div class="mode-label">Режим:</div>
+          <div class="mode-label" data-i18n="lobby.mode.label">Режим:</div>
           <div class="mode-options">
             <label class="mode-option">
               <input type="radio" name="game-mode" value="classic" checked />
-              <span class="mode-name">Классический</span>
+              <span class="mode-name" data-i18n="mode.classic">Классический</span>
             </label>
             <label class="mode-option">
               <input type="radio" name="game-mode" value="pocket" />
-              <span class="mode-name">Карманные кости</span>
+              <span class="mode-name" data-i18n="mode.pocket">Карманные кости</span>
             </label>
             <label class="mode-option">
               <input type="radio" name="game-mode" value="badge" />
-              <span class="mode-name">Игра с бляхой</span>
+              <span class="mode-name" data-i18n="mode.badge">Игра с бляхой</span>
             </label>
           </div>
           <div class="tier-selector" id="tier-selector" hidden>
-            <div class="mode-label">Уровень блях:</div>
+            <div class="mode-label" data-i18n="lobby.tier.label">Уровень блях:</div>
             <div class="mode-options tier-options">
               <label class="mode-option" data-tier="tin">
                 <input type="radio" name="badge-tier" value="tin" />
-                <span class="mode-name">Жестяные</span>
+                <span class="mode-name" data-i18n="tier.tin">Жестяные</span>
               </label>
               <label class="mode-option" data-tier="silver">
                 <input type="radio" name="badge-tier" value="silver" />
-                <span class="mode-name">Серебряные</span>
+                <span class="mode-name" data-i18n="tier.silver">Серебряные</span>
               </label>
               <label class="mode-option" data-tier="gold">
                 <input type="radio" name="badge-tier" value="gold" />
-                <span class="mode-name">Золотые</span>
+                <span class="mode-name" data-i18n="tier.gold">Золотые</span>
               </label>
             </div>
           </div>
-          <div class="settings-hint">Режим, цель и уровень блях общие для обоих игроков.</div>
+          <div class="settings-hint" data-i18n="lobby.settings.hint">Режим, цель и уровень блях общие для обоих игроков.</div>
         </div>
         <div class="dice-loadout" id="dice-loadout" hidden>
-          <div class="loadout-label" id="loadout-label">Мои кости:</div>
+          <div class="loadout-label" id="loadout-label" data-i18n="lobby.loadout.label">Мои кости:</div>
           <div class="loadout-slots" id="loadout-slots"></div>
           <div class="loadout-hint" id="loadout-hint"></div>
         </div>
         <div class="badge-select" id="badge-select" hidden>
-          <div class="loadout-label">Моя бляха:</div>
-          <button type="button" class="badge-slot" id="badge-slot" title="Выбрать бляху"></button>
-          <div class="loadout-hint">Бляха — козырь в рукаве. Каждый игрок берёт одну: активную применяете кнопкой «Применить» (B) в нужный момент, пассивная действует всю партию.</div>
+          <div class="loadout-label" data-i18n="lobby.badge.label">Моя бляха:</div>
+          <button type="button" class="badge-slot" id="badge-slot" title="Выбрать бляху" data-i18n-title="lobby.badge.slot.title"></button>
+          <div class="loadout-hint" data-i18n="lobby.badge.hint">Бляха — козырь в рукаве. Каждый игрок берёт одну: активную применяете кнопкой «Применить» (B) в нужный момент, пассивная действует всю партию.</div>
         </div>
         <div class="lobby-players" id="lobby-players"></div>
         <div class="form-row">
-          <label for="target-select">Цель:</label>
+          <label for="target-select" data-i18n="lobby.target.label">Цель:</label>
           <select id="target-select"></select>
-          <button id="ready-btn" class="primary">Готов</button>
+          <button id="ready-btn" class="primary" data-i18n="lobby.ready">Готов</button>
         </div>
         <div class="lobby-status" id="lobby-status"></div>
-        <button id="leave-lobby-btn" class="action-btn danger" style="margin-top:12px">Выйти из лобби</button>
+        <button id="leave-lobby-btn" class="action-btn danger" style="margin-top:12px" data-i18n="lobby.leave">Выйти из лобби</button>
       </div>
     </section>
 
@@ -224,15 +229,15 @@
         <div class="score-panel" id="score-panel"></div>
         <div class="actions-panel" id="actions-panel">
           <button class="action-btn" data-action="roll">
-            <span class="label">Бросить кости</span>
+            <span class="label" data-i18n="action.roll">Бросить кости</span>
             <span class="hotkey">SPACE</span>
           </button>
           <button class="action-btn primary" data-action="score-and-roll" hidden>
-            <span class="label">Записать и продолжить</span>
+            <span class="label" data-i18n="action.score_roll">Записать и продолжить</span>
             <span class="hotkey">F</span>
           </button>
           <button class="action-btn" data-action="score-and-bank" hidden>
-            <span class="label">Записать и закончить ход</span>
+            <span class="label" data-i18n="action.score_bank">Записать и закончить ход</span>
             <span class="hotkey">Q</span>
           </button>
           <button class="action-btn badge-action" data-action="badge" hidden>
@@ -240,11 +245,11 @@
             <span class="hotkey">B</span>
           </button>
           <button class="action-btn ghost" data-action="help">
-            <span class="label">Помощь</span>
+            <span class="label" data-i18n="action.help">Помощь</span>
             <span class="hotkey">T</span>
           </button>
           <button class="action-btn danger" data-action="surrender" hidden>
-            <span class="label">Сдаться</span>
+            <span class="label" data-i18n="action.surrender">Сдаться</span>
           </button>
         </div>
       </div>
@@ -258,32 +263,32 @@
       <div class="modal-inner">
         <h2 id="winner-text">Победа!</h2>
         <div id="bot-reveal" class="bot-reveal" hidden>
-          <div class="reveal-label">Бот раскрывает карты:</div>
+          <div class="reveal-label" data-i18n="finished.bot_reveal">Бот раскрывает карты:</div>
           <div class="reveal-name" id="bot-reveal-name"></div>
           <div class="reveal-desc" id="bot-reveal-desc"></div>
         </div>
         <div id="badges-reveal" class="badges-reveal" hidden>
-          <div class="reveal-label">Бляхи партии:</div>
+          <div class="reveal-label" data-i18n="finished.badges_reveal">Бляхи партии:</div>
           <div class="badges-reveal-list"></div>
         </div>
-        <button id="new-game-btn" class="primary">Новая игра</button>
+        <button id="new-game-btn" class="primary" data-i18n="finished.new_game">Новая игра</button>
       </div>
     </div>
 
     <div class="modal" id="help-modal" hidden>
       <div class="modal-inner help-inner">
-        <h2>Правила игры в кости</h2>
+        <h2 data-i18n="help.title">Правила игры в кости</h2>
         <div class="help-tabs" role="tablist">
-          <button type="button" class="help-tab active" role="tab" data-help-tab="rules">Правила</button>
-          <button type="button" class="help-tab" role="tab" data-help-tab="badges">Бляхи</button>
+          <button type="button" class="help-tab active" role="tab" data-help-tab="rules" data-i18n="help.tab.rules">Правила</button>
+          <button type="button" class="help-tab" role="tab" data-help-tab="badges" data-i18n="help.tab.badges">Бляхи</button>
         </div>
         <div class="help-pane" data-help-pane="rules">
 
-        <h3 class="help-section-title">Как играть</h3>
-        <p class="help-text">Игроки по очереди бросают 6 костей. После броска нужно выбрать зачётные кости (приносящие очки) и решить: <strong>записать очки и продолжить бросать</strong> оставшиеся кости, или <strong>закончить ход</strong> и сохранить набранное. Но будьте осторожны — если после броска ни одна кость не принесла очков, это <em>Зонк</em>, и все очки за ход сгорают!</p>
+        <h3 class="help-section-title" data-i18n="help.how.title">Как играть</h3>
+        <p class="help-text" data-i18n-html="help.how.text">Игроки по очереди бросают 6 костей. После броска нужно выбрать зачётные кости (приносящие очки) и решить: <strong>записать очки и продолжить бросать</strong> оставшиеся кости, или <strong>закончить ход</strong> и сохранить набранное. Но будьте осторожны — если после броска ни одна кость не принесла очков, это <em>Зонк</em>, и все очки за ход сгорают!</p>
 
-        <h3 class="help-section-title">Зачётные комбинации</h3>
-        <div class="combos">
+        <h3 class="help-section-title" data-i18n="help.combos.title">Зачётные комбинации</h3>
+        <div class="combos" data-i18n-html="help.combos.html">
           <div><span class="combo-name">Единица (кость с 1 точкой)</span><span>100 очков</span></div>
           <div><span class="combo-name">Пятёрка (кость с 5 точками)</span><span>50 очков</span></div>
           <div><span class="combo-name">Три единицы</span><span>1 000 очков</span></div>
@@ -300,18 +305,18 @@
           <div><span class="combo-name">Полный стрит (1-2-3-4-5-6)</span><span>1 500 очков</span></div>
         </div>
 
-        <h3 class="help-section-title">Особые ситуации</h3>
-        <p class="help-text"><strong>Зонк</strong> — после броска ни одна кость не принесла очков. Все очки за текущий ход сгорают, и ход переходит к сопернику.</p>
-        <p class="help-text"><strong>Hot Dice</strong> — все 6 костей оказались зачётными. Все кости автоматически возвращаются в игру и бросаются заново, а набранные очки сохраняются.</p>
+        <h3 class="help-section-title" data-i18n="help.special.title">Особые ситуации</h3>
+        <p class="help-text" data-i18n-html="help.special.zonk"><strong>Зонк</strong> — после броска ни одна кость не принесла очков. Все очки за текущий ход сгорают, и ход переходит к сопернику.</p>
+        <p class="help-text" data-i18n-html="help.special.hotdice"><strong>Hot Dice</strong> — все 6 костей оказались зачётными. Все кости автоматически возвращаются в игру и бросаются заново, а набранные очки сохраняются.</p>
 
-        <h3 class="help-section-title">Режимы игры</h3>
-        <p class="help-text"><strong>Классический</strong> — стандартные правила, все кости честные. Внешний вид можно сменить: кости-пироги, зубы, кости художника и другие играют как обычные. Цели: 2000 / 3000 / 4000 / 7000 / 10000.</p>
-        <p class="help-text"><strong>Карманные кости</strong> — до 3 шулерских костей с изменёнными вероятностями граней, каждая в одном экземпляре. Например, «Заряженная кость» чаще выбрасывает единицы, а «Нечётная» — нечётные числа. Цели: 4000 / 6000 / 8000 / 10000 / 15000.</p>
-        <p class="help-text"><strong>Игра с бляхой</strong> — шулерские кости плюс одна бляха у каждого игрока. Активные бляхи (Удвоения, Воскрешения, Превращения, Обмена) применяются кнопкой «Применить» или клавишей B и тратят заряд. Пассивные (Форы, Плотника, Палача, Защиты) действуют всю партию: фора даёт очки на старте, плотник и палач добавляют комбинации «Разрез» (3+5 = 150) и «Виселица» (4+5+6 = 500), защита гасит первую бляху соперника. Цели как в «Карманных костях».</p>
-        <p class="help-text"><strong>Кости соперника</strong> — пока ходит соперник, нажмите на любую его кость на столе или в отложенных, чтобы прочитать её название, описание и шансы граней. Соперник так же может посмотреть ваши кости.</p>
+        <h3 class="help-section-title" data-i18n="help.modes.title">Режимы игры</h3>
+        <p class="help-text" data-i18n-html="help.modes.classic"><strong>Классический</strong> — стандартные правила, все кости честные. Внешний вид можно сменить: кости-пироги, зубы, кости художника и другие играют как обычные. Цели: 2000 / 3000 / 4000 / 7000 / 10000.</p>
+        <p class="help-text" data-i18n-html="help.modes.pocket"><strong>Карманные кости</strong> — до 3 шулерских костей с изменёнными вероятностями граней, каждая в одном экземпляре. Например, «Заряженная кость» чаще выбрасывает единицы, а «Нечётная» — нечётные числа. Цели: 4000 / 6000 / 8000 / 10000 / 15000.</p>
+        <p class="help-text" data-i18n-html="help.modes.badge"><strong>Игра с бляхой</strong> — шулерские кости плюс одна бляха у каждого игрока. Активные бляхи (Удвоения, Воскрешения, Превращения, Обмена) применяются кнопкой «Применить» или клавишей B и тратят заряд. Пассивные (Форы, Плотника, Палача, Защиты) действуют всю партию: фора даёт очки на старте, плотник и палач добавляют комбинации «Разрез» (3+5 = 150) и «Виселица» (4+5+6 = 500), защита гасит первую бляху соперника. Цели как в «Карманных костях».</p>
+        <p class="help-text" data-i18n-html="help.modes.opponent"><strong>Кости соперника</strong> — пока ходит соперник, нажмите на любую его кость на столе или в отложенных, чтобы прочитать её название, описание и шансы граней. Соперник так же может посмотреть ваши кости.</p>
 
-        <h3 class="help-section-title">Управление</h3>
-        <div class="combos">
+        <h3 class="help-section-title" data-i18n="help.controls.title">Управление</h3>
+        <div class="combos" data-i18n-html="help.controls.html">
           <div><span class="combo-name">ПРОБЕЛ</span><span>Бросить кости</span></div>
           <div><span class="combo-name">F</span><span>Записать и продолжить</span></div>
           <div><span class="combo-name">Q</span><span>Записать и закончить ход</span></div>
@@ -321,30 +326,143 @@
         </div>
         <div class="help-pane" data-help-pane="badges" id="help-badges" hidden></div>
 
-        <button data-close-modal class="primary">Закрыть</button>
+        <button data-close-modal class="primary" data-i18n="help.close">Закрыть</button>
       </div>
     </div>
 
     <div class="modal" id="dice-picker-modal" hidden>
       <div class="modal-inner picker-inner">
-        <h2 id="dice-picker-title">Выбрать кость</h2>
+        <h2 id="dice-picker-title" data-i18n="picker.title">Выбрать кость</h2>
         <div class="help-tabs picker-tabs" id="dice-picker-tabs" role="tablist" hidden></div>
         <div class="dice-catalog" id="dice-catalog"></div>
-        <button data-close-modal class="primary">Закрыть</button>
+        <button data-close-modal class="primary" data-i18n="help.close">Закрыть</button>
       </div>
     </div>
 
     <div class="modal" id="badge-picker-modal" hidden>
       <div class="modal-inner picker-inner">
-        <h2>Выбрать бляху</h2>
+        <h2 data-i18n="help.badges.title">Выбрать бляху</h2>
         <div class="dice-catalog" id="badge-catalog"></div>
-        <button data-close-modal class="primary">Закрыть</button>
+        <button data-close-modal class="primary" data-i18n="help.close">Закрыть</button>
       </div>
     </div>
 
-    <div id="reconnect-banner" hidden>Соединение прервано, переподключение…</div>
+    <div class="modal" id="auth-modal" hidden>
+      <div class="modal-inner auth-inner">
+        <button type="button" class="auth-close" id="auth-close-btn" aria-label="Закрыть" data-i18n-aria="auth.close">×</button>
+        <h2 id="auth-title">Вход</h2>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true" data-i18n="auth.tab.login">Вход</button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false" data-i18n="auth.tab.register">Регистрация</button>
+        </div>
+        <p id="auth-gift-note" class="auth-gift-note" hidden></p>
+        <form id="auth-form">
+          <div class="auth-field">
+            <label for="auth-username" data-i18n="auth.username.label">Логин</label>
+            <input id="auth-username" name="username" type="text" maxlength="24" autocomplete="username" required />
+          </div>
+          <div class="auth-field" id="auth-display-name-field" hidden>
+            <label for="auth-display-name" data-i18n="auth.display_name.label">Имя (необязательно)</label>
+            <input id="auth-display-name" name="displayName" type="text" maxlength="24" autocomplete="nickname" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password" data-i18n="auth.password.label">Пароль</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p class="auth-hint" data-i18n="auth.hint">Подойдёт любой простой и забавный пароль — лучше не брать основной, проект ещё развивается</p>
+          <div id="auth-error" class="auth-error" hidden></div>
+          <button type="submit" class="primary auth-submit" id="auth-submit-btn">Войти</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="profile-popover" id="profile-modal" hidden>
+      <button type="button" class="auth-close" id="profile-close-btn" aria-label="Закрыть" data-i18n-aria="profile.close">×</button>
+      <div class="profile-head">
+        <div class="profile-avatar-big" id="profile-avatar-big">?</div>
+        <div class="profile-id">
+          <div class="profile-name-row">
+            <input id="profile-name-input" type="text" maxlength="24" aria-label="Отображаемое имя" data-i18n-aria="profile.name.aria" />
+            <button type="button" class="ghost small" id="profile-name-save" data-i18n="common.save">Сохранить</button>
+          </div>
+          <div class="profile-username" id="profile-username"></div>
+        </div>
+      </div>
+      <div class="profile-color-section">
+        <div class="profile-color-row">
+          <span class="profile-color-label" data-i18n="profile.color">Цвет</span>
+          <div class="profile-color-swatches" id="profile-color-swatches">
+            <label class="profile-color-custom" id="profile-color-custom" title="Свой цвет" aria-label="Свой цвет" data-i18n-title="profile.color.custom" data-i18n-aria="profile.color.custom">
+              <input id="profile-color-input" type="color" aria-label="Цвет игрока" data-i18n-aria="profile.color.player" />
+              <span class="profile-color-custom-plus" aria-hidden="true">+</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <span class="profile-stat-label" data-i18n="profile.stats.games">Игры</span>
+          <span class="profile-stat-value" id="stat-games">0</span>
+        </div>
+        <div class="profile-stat">
+          <span class="profile-stat-label" data-i18n="profile.stats.wins">Победы</span>
+          <span class="profile-stat-value" id="stat-wins">0</span>
+        </div>
+        <div class="profile-stat">
+          <span class="profile-stat-label" data-i18n="profile.stats.losses">Поражения</span>
+          <span class="profile-stat-value" id="stat-losses">0</span>
+        </div>
+      </div>
+      <div id="profile-status" class="profile-status" hidden></div>
+      <div class="profile-gift-code-section">
+        <div class="profile-section-head">
+          <div class="profile-section-title" data-i18n="profile.gift.title">Подарочный код</div>
+          <button type="button" class="profile-gifts-link" id="profile-gifts-link" data-i18n="profile.gift.codes">Активированные коды</button>
+        </div>
+        <div class="gift-row">
+          <input id="gift-code-input" type="text" maxlength="80" placeholder="КОД" aria-label="Подарочный код" data-i18n-placeholder="profile.gift.placeholder" data-i18n-aria="profile.gift.aria" />
+          <button type="button" class="primary" id="gift-redeem-btn" data-i18n="profile.gift.activate">Активировать</button>
+        </div>
+        <div id="gift-status" class="gift-status" hidden></div>
+      </div>
+      <button type="button" class="ghost profile-logout" id="logout-btn" data-i18n="profile.logout">Выйти</button>
+    </div>
+
+    <div class="modal activated-gifts-modal" id="activated-gifts-modal" hidden>
+      <div class="modal-inner activated-gifts-inner">
+        <button type="button" class="auth-close" id="activated-gifts-close-btn" aria-label="Закрыть" data-i18n-aria="profile.close">×</button>
+        <h2 data-i18n="profile.gifts.title">Активированные коды</h2>
+        <div class="profile-gifts" id="activated-gifts-list"></div>
+        <button type="button" class="primary activated-gifts-close" id="activated-gifts-close-primary" data-i18n="profile.close">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="modal gift-modal" id="gift-reveal-modal" hidden>
+      <div class="modal-inner gift-reveal-inner">
+        <div class="gift-stage">
+          <div class="gift-confetti" id="gift-confetti"></div>
+          <div class="gift-chest" aria-hidden="true">
+            <div class="gift-chest-glow"></div>
+            <div class="gift-chest-body"></div>
+            <div class="gift-chest-ribbon"></div>
+            <div class="gift-chest-lid"></div>
+          </div>
+          <div class="gift-preview" id="gift-preview"></div>
+        </div>
+        <div class="gift-die-name" id="gift-die-name">Кость благородного дона Грацимилле</div>
+        <h2 class="gift-title" data-i18n="gift.title">Подарок!</h2>
+        <p class="gift-greeting" id="gift-greeting"></p>
+        <p class="gift-note" data-i18n="gift.note">Эту раскраску можно выбрать вместо обычной кости в любом режиме (до 6 штук)</p>
+        <div class="gift-actions">
+          <button type="button" class="primary" id="gift-take-btn" data-i18n="gift.take">Взять в набор</button>
+          <button type="button" class="ghost" id="gift-later-btn" data-i18n="gift.later">Позже</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reconnect-banner" hidden data-i18n="reconnect.banner">Соединение прервано, переподключение…</div>
   </div>
 
-  <script type="module" src="/js/main.js?v=2.13.0"></script>
+  <script type="module" src="/js/main.js?v=2.14.6"></script>
 </body>
 </html>

@@ -98,9 +98,9 @@ export function validateSetReady(payload) {
   return typeof payload?.ready === 'boolean' ? { ready: payload.ready } : null;
 }
 
-export function validateLoadout(payload) {
+export function validateLoadout(payload, unlockedIds = null) {
   const mode = GAME_MODE_IDS.includes(payload?.mode) ? payload.mode : 'pocket';
-  const loadout = validateLoadoutArray(payload?.loadout, mode);
+  const loadout = validateLoadoutArray(payload?.loadout, mode, unlockedIds);
   if (!loadout) return null;
   return { loadout: [...loadout], mode };
 }

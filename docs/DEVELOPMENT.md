@@ -8,19 +8,22 @@
 
 ## 1. Стек
 
-- **Сервер:** Node 20+, Express, `ws` (нативный WebSocket), ES-модули
+- **Сервер:** Node >=22.13.0, Express, `ws` (нативный WebSocket), встроенный
+  `node:sqlite`, ES-модули
 - **Клиент:** vanilla HTML / CSS / ES-modules. Без бандлера, без фреймворков,
   без TypeScript — всё загружается `<script type="module">`
 - **Тесты:** встроенный `node:test`, запускается `npm test`
 - **Авторитативный сервер:** клиент шлёт только intents, сервер валидирует,
   бросает `crypto.randomInt` и возвращает полный snapshot
-- Зависимости: `express`, `ws`. Больше ничего в `dependencies`
+- Зависимости: `express`, `ws`. Больше ничего в `dependencies`; SQLite —
+  встроенный модуль Node (`node:sqlite`)
 
 ## 2. Структура
 
 ```
 server/
-  index.js          Express static + WebSocket + lobby routing
+  index.js          Express static + REST /api/* + WebSocket + lobby routing
+  db.js             SQLite (data/kcddice.db): users, sessions, unlocks, gifts, matches
   lobby.js          LobbyManager: создание/поиск комнат по коду, cleanup
   room.js           GameRoom: FSM ходов, broadcast state/event
   bot.js            AI (mood, decideBotAction), BotDriver, generateBotLoadout
@@ -36,15 +39,19 @@ public/
   index.html        вся разметка (lobby-select, lobby-waiting, игра, модалки)
   styles/
     main.css        layout
-    dice.css        грани, pips, tumble-анимация
+    dice.css        грани, pips, tumble-анимация, italia_sunny_edition
+    auth.css        auth-модалка, профиль, подарки, gift-reveal (Chrome 74 safe)
   js/
-    main.js         bootstrap, lobby flow, hotkeys
+    main.js         bootstrap, lobby flow, hotkeys, auth session sync, lang switch
+    auth.js         вход/регистрация, аватар, профиль (3 плитки), подарки, ?gift=CODE
+    i18n.js         мини-i18n: RU/IT словарь, t(), applyI18n(), setLang/onLangChange
+    i18n-catalog.js итальянские названия/описания костей и блях (фолбэк RU из engine)
     net.js          WebSocket + reconnect backoff
-    state.js        Store: snapshot + локальный selection + loadout
-    ui.js           рендер DOM по snapshot
+    state.js        Store: snapshot + selection + loadout + user/unlocks
+    ui.js           рендер DOM по snapshot, picker unlockable-костей
     badges.js       UI блях: выбор, панель, кнопка, вкладка помощи
     infocard.js     всплывающая карточка «что это за кость / бляха»
-    glyphs.js       SVG-символы граней
+    glyphs.js       SVG-символы граней (включая prancing_horse)
     color.js        hex→HSL + вычисление градиента грани
     music.js        фоновый плеер (треки, next/prev, volume)
     engine/         зеркало серверного движка (preview-скор)
@@ -57,12 +64,14 @@ tests/
   weights.test.js   распределение граней каждой кости
   balance.test.js   симуляции loadout vs loadout
   badges.test.js    движок блях + партии бот-vs-бот через GameRoom
+  auth-db.test.js   SQLite, сессии, подарки, Elo, REST auth/profile/gift
   e2e/smoke.spec.js Playwright: pocket, classic-косметика, бляхи, телефон
   ws-smoke.mjs      ручной end-to-end через реальный ws
   bot-smoke.mjs     прогон бота против бота
   rng-audit.mjs     прогон rollWeighted для аудита перекосов
 
 scripts/
+  admin.js          CLI администратора БД: подарочные коды, unlock'и
   simulate.js       симулятор бот-vs-бот для оценки длительности партии
   sim-core.js       ядро симуляции (импортируется тестами)
   badge-balance.js  процент побед каждой бляхи против игрока без бляхи
@@ -167,16 +176,20 @@ Reconnect-grace 60s: при обрыве игрок помечается `connec
 
 ### Loadout и кости (`engine/dice-types.js`)
 
-- `DICE_TYPES` — массив записей `{id, name, description, weights, color, special}`
+- `DICE_TYPES` — массив записей `{id, name, description, weights, color, special, unlockable?}`
 - `DICE_TYPES_MAP` — тот же массив как объект-словарь по `id`
 - `DEFAULT_LOADOUT = ['normal' × 6]`
-- `validateLoadoutArray(loadout, mode)` — вернёт `loadout` или `null`. Проверяет:
+- `unlockable: true` — косметическая/игровая кость доступна только после
+  unlock'а (`italia_sunny_edition` — подарочная 41-я кость)
+- `validateLoadoutArray(loadout, mode, unlockedIds = null)` — вернёт `loadout` или `null`. Проверяет:
   - длина 6
   - все id знакомы
+  - `unlockable`-кости есть в `unlockedIds` (Set или массив), иначе `null`
   - в режиме без шулерских костей (`classic`) — ни одной `special`
   - не больше `MAX_SPECIAL_DICE = 3` шулерских и не больше `MAX_SAME_SPECIAL = 1`
     одинаковой шулерской; косметические (`special: false`) без ограничений
-- `sanitizeLoadout(loadout, mode)` — заменяет запрещённые режимом кости на `normal`
+- `sanitizeLoadout(loadout, mode, unlockedIds = null)` — заменяет запрещённые
+  режимом или незаблокированные (`unlockable`) кости на `normal`
 - `rollWeighted(weights)` — взвешенный бросок по целым весам (`Math.random`)
 
 ### Бляхи (`engine/badges.js`)
@@ -234,11 +247,118 @@ Reconnect-grace 60s: при обрыве игрок помечается `connec
   `infocard.js` по клику.
 - На ширине ≤600px панель блях над столом скрыта: бляхи — строкой в табло,
   активная — кнопкой в списке действий.
+- **i18n:** `public/js/i18n.js` — словари `ru`/`it` и `t()`, `applyI18n()` по
+  `data-i18n`, `data-i18n-html`, `data-i18n-title`, `data-i18n-placeholder`,
+  `data-i18n-aria`; язык в `localStorage['kcd2_lang']` (по умолчанию из
+  `navigator.language`, префикс `it` → итальянский). Переключатель
+  `#lang-switch` вызывает `setLang()`, подписчики `onLangChange`
+  перерисовывают UI, auth и справку по бляхам. Итальянские названия/описания
+  костей и блях — в `public/js/i18n-catalog.js` (`localizedDieName`,
+  `localizedDieDesc`, `localizedDieShortName`, `localizedBadgeName`,
+  `localizedBadgeDesc`), для `ru` — фолбэк на `dt.name`/`dt.description`/
+  `b.name`/`b.description`. Оба модуля должны быть в `var MODULES` в
+  `index.html`.
 - WebSocket URL — `${scheme}://${location.host}`, scheme автоматически
   `wss` под `https`, иначе `ws` (production сейчас по `ws://`, без HTTPS —
   см. `DEPLOYMENT.md`, причины там).
 
-## 8. Тесты
+## 8. Аккаунты, SQLite и REST API
+
+### База данных (`server/db.js`)
+
+SQLite через встроенный `node:sqlite`, файл `data/kcddice.db` (создаётся
+автоматически, в публичный репозиторий не попадает). Схема:
+
+- **`users`** — `id`, `username` (уникальный логин), `password_hash` (пароль
+  никогда не хранится открыто), `display_name`, `color`, `badge`,
+  `loadouts` (JSON-наборы костей по режимам), `rating` (PvP Elo),
+  `pvp_wins`, `pvp_games`, `bot_wins`, `bot_games`, `created_at`
+- **`sessions`** — `token`/`id`, `user_id`, `expires_at`, `created_at`;
+  просроченные чистятся (`prune`)
+- **`unlocks`** — `user_id`, `unlock_id` (id кости, например `italia_sunny_edition`),
+  `created_at`; уникальная пара пользователь+unlock
+- **`gift_codes`** — `code`, `unlock_id`, приветствие (`greeting`), лимит/факт
+  использований, `created_at`; правила активации (одноразовость/срок) проверяет
+  `redeemGiftCode`
+- **`matches`** — история завершённых партий (режим, игроки, победитель,
+  счёт/цель, PvP-результат); `recordMatch` обновляет счётчики и рейтинг Elo.
+  **Правило 50% цели:** при сдаче (`surrendered: true`) матч пишется в БД,
+  счётчики и Elo только если сдавшийся набрал ≥ половины `targetScore`; иначе
+  `recordMatch` возвращает `{recorded: false, reason: 'below_half_target'}`,
+  а обычная победа/поражение записывается всегда.
+
+API БД: регистрация/логин, сессии (`getSessionUser`, logout), обновление
+профиля, `grantUnlock` / `getUnlocks` / `revokeUnlock`, создание/погашение
+подарочного кода, `recordMatch`.
+
+### REST `/api/*`
+
+| Метод | Путь | Тело | Ответ / поведение |
+|-------|------|------|-------------------|
+| `POST` | `/api/auth/register` | `{username, password, displayName?}` | создаёт пользователя, ставит HTTP-only cookie сессии, отдаёт `{user, unlocks}` |
+| `POST` | `/api/auth/login` | `{username, password}` | проверяет пароль, ставит cookie, отдаёт `{user, unlocks}` |
+| `POST` | `/api/auth/logout` | — | удаляет сессию и сбрасывает cookie |
+| `GET` | `/api/auth/me` | — | `{user, unlocks}` текущего пользователя или `401` для гостя |
+| `PATCH` | `/api/profile` | `{displayName?, color?, badge?, loadouts?}` | частичное обновление профиля (валидация имени/цвета/бляхи/наборов с учётом unlock'ов) |
+| `POST` | `/api/gift/redeem` | `{code}` | активирует подарок, выдаёт unlock, отдаёт приветствие `greeting` и обновлённые данные |
+
+Ошибки — JSON `{error}` (и/или машинный `code`). На auth-эндпоинтах есть
+rate limiter. Cookie сессии — **HTTP-only** (`HttpOnly`, `SameSite=Lax`,
+`Secure` за HTTPS/прокси), JS её не читает и не хранит токен в `localStorage`.
+
+### WebSocket и cookie-auth
+
+При HTTP upgrade сервер читает ту же session-cookie и привязывает сокет к
+пользователю (гость — без unlock'ов). После логина/регистрации/логаута или
+активации подарка клиент переподключает WebSocket (`net.reconnect()`), чтобы
+сервер заново прочитал cookie и увидел актуальные unlock'и. `Store.unlocks`
+на клиенте заполняется из `GET /api/auth/me` и ответа подарка.
+
+### `unlockable` кости и loadout
+
+- В `dice-types.js` кость может иметь `unlockable: true` — сейчас это
+  `italia_sunny_edition` («Кость благородного дона Грацимилле», 41-я, косметическая
+  `special: false`, честные веса).
+- Сервер при `set_loadout` и на старте партии проверяет набор через
+  `validateLoadoutArray(loadout, mode, unlockedIds)` и
+  `sanitizeLoadout(..., unlockedIds)`, где `unlockedIds` — unlock'и игрока из
+  сессии (у гостя пусто). Незаблокированная кость заменяется на `normal`.
+- Клиент в `ui.js` прячет `unlockable`-кости в пикере, пока
+  `store.unlocks.has(id)` ложно; у разблокированной кости в карточке есть
+  бейдж «Подарок». `Store.setLoadoutSlot` тоже передаёт `this.unlocks`.
+
+### `scripts/admin.js`
+
+CLI администратора для работы с той же SQLite-БД: создание подарочных кодов и
+управление unlock'ами пользователей. Запускается вручную на сервере
+(`node scripts/admin.js`), в обычный runtime сервера не входит.
+
+### Клиент (`public/js/auth.js`, `public/styles/auth.css`)
+
+- В шапке: гость видит `#auth-login-btn` («Войти»), вошедший —
+  круглый `#auth-avatar-btn` с первой буквой `displayName || username` и
+  цветом пользователя.
+- `#auth-modal` — вкладки «Вход»/«Регистрация», логин, пароль, необязательное
+  имя, мягкая подсказка про простой пароль, блок ошибок.
+- `#profile-modal` — компактный поповер: аватар, редактируемое имя, `@username`,
+  цвет, три плитки статов (`#stat-games` Игры, `#stat-wins` Победы,
+  `#stat-losses` Поражения), список подарков, активация подарочного кода,
+  «Выйти».
+- `#gift-reveal-modal` — CSS-анимация сундука, конфетти/искры, свечение и
+  превью `italia_sunny_edition` (грань 1 с конём и грань 6 с точками и водяным знаком),
+  приветствие с сервера, кнопки «Взять в набор» (заполняет активный loadout
+  шестью `italia_sunny_edition`) и «Позже».
+- `?gift=CODE`: если пользователь вошёл — код активируется автоматически;
+  если гость — код запоминается, открывается auth-модалка с подсказкой, и
+  подарок активируется сразу после входа/регистрации.
+- `Store` (`state.js`): `user`, `unlocks` (Set), `setAuthUser(user, unlocks)`;
+  при загрузке `GET /api/auth/me` гидратирует `displayName`, `color`, `badge`,
+  `loadouts`, `unlocks` в Store и `localStorage`. Изменения loadout/бляхи/
+  имени/цвета синхронизируются через `PATCH /api/profile` и WS `set_profile`/
+  `set_loadout`/`set_badge`. После `won`/`surrendered` клиент заново
+  запрашивает `/api/auth/me`, чтобы мини-статы обновились сразу.
+
+## 9. Тесты
 
 `npm test` запускает:
 
@@ -249,6 +369,8 @@ Reconnect-grace 60s: при обрыве игрок помечается `connec
 - `weights.test.js` — распределение граней каждой кости
 - `balance.test.js` — симуляции loadout против loadout
 - `badges.test.js` — движок блях, комната, партии бот-vs-бот
+- `auth-db.test.js` — SQLite, сессии, подарки, `italia_sunny_edition`, Elo, REST API
+- `compat.test.js` — Chrome 74, `.no-flex-gap`, `MODULES` и т.п.
 
 `npm run test:e2e` — Playwright (сам поднимает сервер на :8091).
 
@@ -264,7 +386,7 @@ Reconnect-grace 60s: при обрыве игрок помечается `connec
 - `node scripts/badge-balance.js [N]` — процент побед каждой бляхи против
   игрока без бляхи (настоящая `GameRoom`, ~3 минуты на 400 партий)
 
-## 9. Инварианты и известные тонкости
+## 10. Инварианты и известные тонкости
 
 - **Зеркало движка.** `server/engine/*` ↔ `public/js/engine/*` — всегда синхронно.
   CI на это не ругается, проверяем вручную.
@@ -278,9 +400,15 @@ Reconnect-grace 60s: при обрыве игрок помечается `connec
 - **Переиндексация игроков.** После `removeBot` оставшиеся получают id
   `p0`, `p1`, … по позиции в массиве.
 - **Cache-bust.** Любое изменение в `public/js` или `public/styles` требует
-  бампа `?v=` в трёх `<link>/<script>` в `public/index.html`.
+  бампа `?v=` во всех `<link>/<script>` в `public/index.html` (`main.css`,
+  `dice.css`, `auth.css`, `main.js`). Текущая версия — `?v=2.14.6`.
+- **i18n.** Новые строки в `public/index.html` получают `data-i18n*`, новые
+  ключи добавляются в оба словаря `public/js/i18n.js`; новые кости/бляхи —
+  ещё и в `public/js/i18n-catalog.js`. `i18n.js`/`i18n-catalog.js` должны быть
+  в `var MODULES` в `index.html` (проверяет `tests/compat.test.js`), а все
+  файлы `public/` остаются < 16 КБ в gzip (`tests/gzip.test.js`).
 
-## 10. Куда класть новое
+## 11. Куда класть новое
 
 - Фичи, рефакторинги, принятые решения — отдельным `.md` в `docs/`
 - Постмортемы, отчёты — `docs/YYYY-MM-DD-название.md`

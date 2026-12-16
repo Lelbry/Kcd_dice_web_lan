@@ -379,7 +379,7 @@ export function generateBotLoadout(mode = 'pocket', rng = Math.random) {
   const loadout = Array(6).fill('normal');
   if (!modeAllowsSpecialDice(mode)) {
     if (rng() < 0.5) return loadout;
-    const cosmetics = DICE_TYPES.filter((d) => !d.special && d.id !== 'normal');
+    const cosmetics = DICE_TYPES.filter((d) => !d.special && !d.unlockable && d.id !== 'normal');
     const look = cosmetics[Math.floor(rng() * cosmetics.length)].id;
     return loadout.map(() => look);
   }

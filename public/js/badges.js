@@ -1,5 +1,7 @@
 import { BADGES, BADGES_MAP, DEFAULT_BADGE, BADGE_TIERS, BADGE_TIER_NAMES, badgeStats, badgeText, activationBlocker } from './engine/badges.js';
 import { toggleInfoCard } from './infocard.js';
+import { t, getLang } from './i18n.js';
+import { localizedBadgeName, localizedBadgeDesc } from './i18n-catalog.js';
 
 const svg = (body) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -24,66 +26,67 @@ export const BADGE_ICONS = {
 // Special badges have one rarity in KCD2; their medallion keeps that metal whatever the game's tier.
 const SPECIAL_LOOK = { exchange: 'silver', bird_king: 'silver', wedding: 'gold', emperor: 'gold', carpenter: 'tin', executioner: 'tin' };
 
-const BADGE_TIPS = {
-  doubling: 'Включите перед тем, как отложить крупную комбинацию: три единицы принесут уже 2000.',
-  resurrection: 'Кнопка загорается, когда у вас зонк. На решение есть 6 секунд вместо обычных 3,5.',
-  transmutation: 'Нажмите «Применить», затем на кость. Лучше всего — на единственную «пустую» кость: все кости станут зачётными, и будет hot dice.',
-  fortune: 'Нажмите «Применить», отметьте кости, которые не нравятся, и нажмите «Перебросить».',
-  might: 'Применяйте в начале хода, до броска: седьмая кость будет и после hot dice.',
-  warlord: 'Включите, когда ход обещает много очков: бонус считается при записи в банк. Зонк сжигает его вместе с очками хода.',
-  exchange: 'Работает как превращение, только кость перебрасывается: это шанс, а не гарантия.',
-  bird_king: 'Как Бляха силы, но с двумя зарядами на любом уровне.',
-  wedding: 'Как Бляха фортуны, но сразу до трёх костей на любом уровне.',
-  headstart: 'Срабатывает сама: очки уже на счету, когда партия начинается.',
-  defence: 'Гасит активные бляхи соперника, пока есть щиты. Пока щит цел, на панели видно «щит готов».',
-  emperor: 'Три единицы приносят 2000 — вдвое больше обычного. Четыре единицы — 2100.',
-  carpenter: 'Отложите тройку вместе с пятёркой — «Разрез» засчитается сам и сочетается с другими комбинациями.',
-  executioner: 'Отложите 4, 5 и 6 вместе — получите «Виселицу». Вместе с единицей это уже 600.',
-};
-
-function plural(n, one, few, many) {
+function pluralWord(n, oneKey, fewKey, manyKey) {
   const d = n % 10;
   const h = n % 100;
-  if (d === 1 && h !== 11) return one;
-  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return few;
-  return many;
+  if (d === 1 && h !== 11) return t(oneKey);
+  if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return t(fewKey);
+  return t(manyKey);
 }
 
-const chargesWord = (n) => `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}`;
+const chargesWord = (n) => t('badge.charges', {
+  n: n,
+  word: pluralWord(n, 'badge.charge.one', 'badge.charge.few', 'badge.charge.many'),
+});
+
+const shieldsWord = (n) => t('badge.charges', {
+  n: n,
+  word: pluralWord(n, 'badge.shield.one', 'badge.shield.few', 'badge.shield.many'),
+});
+
+function tipText(id) {
+  const key = 'badge.tip.' + id;
+  const text = t(key);
+  return text === key ? '' : text;
+}
+
+function badgeDesc(badge, tier) {
+  if (getLang() === 'it') return localizedBadgeDesc(badge, tier);
+  return badgeText(badge.id, tier);
+}
 
 // One tier of a badge in a few words, for the help table.
 function tierShort(badge, tier) {
   const st = badgeStats(badge.id, tier);
-  if (badge.id === 'headstart') return `${st.startBonus} очков`;
-  if (badge.id === 'defence') return `${st.shield} ${plural(st.shield, 'щит', 'щита', 'щитов')}`;
+  if (badge.id === 'headstart') return t('badge.points', { n: st.startBonus });
+  if (badge.id === 'defence') return shieldsWord(st.shield);
   if (badge.id === 'warlord') return `+${Math.round((st.bankMultiplier - 1) * 100)}%`;
-  if (badge.target === 'dice') return `${chargesWord(st.charges)}, до ${st.rerollMax}`;
+  if (badge.target === 'dice') return t('badge.charges_upto', { charges: chargesWord(st.charges), max: st.rerollMax });
   return chargesWord(st.charges);
 }
 
 export function tierLabel(tier) {
+  const key = 'tier.' + (tier || 'tin');
+  const value = t(key);
+  if (value !== key) return value;
   return BADGE_TIER_NAMES[tier] || BADGE_TIER_NAMES.tin;
 }
 
 export function renderBadgeHelp(container) {
   container.innerHTML = '';
   const intro = document.createElement('div');
-  intro.innerHTML = `
-    <h3 class="help-section-title">Как играть с бляхой</h3>
-    <p class="help-text">В режиме «Игра с бляхой» каждый игрок до начала партии выбирает одну бляху. Бляху соперника видно на панели над столом — нажмите на неё, чтобы прочитать, что она делает.</p>
-    <p class="help-text"><strong>Активные</strong> бляхи тратят заряд: примените их кнопкой «Применить» или клавишей <strong>B</strong> в свой ход. <strong>Пассивные</strong> действуют всю партию без участия игрока. Шулерские кости в этом режиме тоже разрешены — как в «Карманных костях».</p>
-    <p class="help-text"><strong>Уровень</strong> — жестяные, серебряные или золотые — выбирается в лобби, он общий для обоих игроков. Чем выше уровень, тем больше у бляхи зарядов или сильнее эффект. <strong>Особые</strong> бляхи в KCD2 бывают только одной редкости, поэтому у них одна сила на любом уровне.</p>`;
+  intro.innerHTML = t('help.badges.intro');
   container.appendChild(intro);
 
   const groups = [
-    ['Активные бляхи', (b) => b.kind === 'active' && !b.special],
-    ['Пассивные бляхи', (b) => b.kind === 'passive' && !b.special],
-    ['Особые бляхи', (b) => b.special],
+    ['help.badges.group.active', (b) => b.kind === 'active' && !b.special],
+    ['help.badges.group.passive', (b) => b.kind === 'passive' && !b.special],
+    ['help.badges.group.special', (b) => b.special],
   ];
-  for (const [title, filter] of groups) {
+  for (const [titleKey, filter] of groups) {
     const h = document.createElement('h3');
     h.className = 'help-section-title';
-    h.textContent = title;
+    h.textContent = t(titleKey);
     container.appendChild(h);
     for (const badge of BADGES.filter(filter)) {
       const row = document.createElement('div');
@@ -92,13 +95,13 @@ export function renderBadgeHelp(container) {
       const text = document.createElement('div');
       text.className = 'help-badge-text';
       text.innerHTML = '<div class="help-badge-name"></div><div class="help-badge-kind"></div><div class="help-badge-desc"></div><div class="help-badge-tiers"></div><div class="help-badge-tip"></div>';
-      text.querySelector('.help-badge-name').textContent = badge.name;
-      text.querySelector('.help-badge-kind').textContent = badge.kind === 'active' ? 'Активная' : 'Пассивная';
-      text.querySelector('.help-badge-desc').textContent = badgeText(badge.id, badge.special ? 'tin' : 'gold').replace(/ (Зарядов|Щитов): \d+\.$/, '');
+      text.querySelector('.help-badge-name').textContent = localizedBadgeName(badge);
+      text.querySelector('.help-badge-kind').textContent = badge.kind === 'active' ? t('help.badges.kind.active') : t('help.badges.kind.passive');
+      text.querySelector('.help-badge-desc').textContent = badgeDesc(badge, badge.special ? 'tin' : 'gold').replace(/ (Зарядов|Щитов): \d+\.$/, '');
       text.querySelector('.help-badge-tiers').textContent = badge.special
-        ? `Любой уровень: ${tierShort(badge, 'tin')}`
-        : BADGE_TIERS.map((t) => `${tierLabel(t)}: ${tierShort(badge, t)}`).join(' · ');
-      text.querySelector('.help-badge-tip').textContent = BADGE_TIPS[badge.id] || '';
+        ? t('help.badges.any_tier', { value: tierShort(badge, 'tin') })
+        : BADGE_TIERS.map((tier) => `${tierLabel(tier)}: ${tierShort(badge, tier)}`).join(' · ');
+      text.querySelector('.help-badge-tip').textContent = tipText(badge.id);
       row.appendChild(text);
       container.appendChild(row);
     }
@@ -106,9 +109,10 @@ export function renderBadgeHelp(container) {
 }
 
 export function badgeKindLabel(badge, tier) {
-  const rarity = badge.special ? 'особая' : tierLabel(tier).toLowerCase();
-  if (badge.kind === 'passive') return `Пассивная · ${rarity}`;
-  return `Активная · ${rarity} · ${chargesWord(badgeStats(badge.id, tier).charges)}`;
+  const rarity = badge.special ? t('badge.rarity.special') : tierLabel(tier).toLowerCase();
+  const charges = chargesWord(badgeStats(badge.id, tier).charges);
+  if (badge.kind === 'passive') return t('badge.kind.passive', { rarity: rarity });
+  return t('badge.kind.active', { rarity: rarity, charges: charges });
 }
 
 export function medallion(badgeId, extra = [], tier = 'tin') {
@@ -124,7 +128,7 @@ function charges(badge, tier, left) {
   const wrap = document.createElement('span');
   wrap.className = 'badge-charges';
   if (badge.kind !== 'active') {
-    wrap.textContent = 'пассивная';
+    wrap.textContent = t('badge.passive.short');
     return wrap;
   }
   const total = badgeStats(badge.id, tier).charges;
@@ -150,9 +154,9 @@ export function renderBadgeLobby(store, mode, tier) {
   const info = document.createElement('span');
   info.className = 'badge-slot-info';
   info.innerHTML = `<span class="badge-slot-name"></span><span class="badge-slot-kind"></span><span class="badge-slot-desc"></span>`;
-  info.querySelector('.badge-slot-name').textContent = badge.name;
+  info.querySelector('.badge-slot-name').textContent = localizedBadgeName(badge);
   info.querySelector('.badge-slot-kind').textContent = badgeKindLabel(badge, tier);
-  info.querySelector('.badge-slot-desc').textContent = badgeText(badge.id, tier);
+  info.querySelector('.badge-slot-desc').textContent = badgeDesc(badge, tier);
   slot.appendChild(info);
 }
 
@@ -160,17 +164,17 @@ export function openBadgePicker(store, tier) {
   const modal = document.getElementById('badge-picker-modal');
   const list = document.getElementById('badge-catalog');
   const title = modal.querySelector('h2');
-  if (title) title.textContent = `Выбрать бляху · ${tierLabel(tier).toLowerCase()}`;
+  if (title) title.textContent = t('badge.picker.title', { tier: tierLabel(tier).toLowerCase() });
   list.innerHTML = '';
   const groups = [
-    ['Активные — по кнопке «Применить» (B)', (b) => b.kind === 'active' && !b.special],
-    ['Пассивные — работают сами', (b) => b.kind === 'passive' && !b.special],
-    ['Особые — одна сила на любом уровне', (b) => b.special],
+    ['badge.picker.group.active', (b) => b.kind === 'active' && !b.special],
+    ['badge.picker.group.passive', (b) => b.kind === 'passive' && !b.special],
+    ['badge.picker.group.special', (b) => b.special],
   ];
-  for (const [heading, filter] of groups) {
+  for (const [headingKey, filter] of groups) {
     const h = document.createElement('div');
     h.className = 'catalog-group';
-    h.textContent = heading;
+    h.textContent = t(headingKey);
     list.appendChild(h);
     for (const badge of BADGES.filter(filter)) {
       const card = document.createElement('div');
@@ -180,9 +184,9 @@ export function openBadgePicker(store, tier) {
       const info = document.createElement('div');
       info.className = 'card-info';
       info.innerHTML = '<div class="card-name"></div><div class="badge-card-kind"></div><div class="card-desc"></div>';
-      info.querySelector('.card-name').textContent = badge.name;
+      info.querySelector('.card-name').textContent = localizedBadgeName(badge);
       info.querySelector('.badge-card-kind').textContent = badgeKindLabel(badge, tier);
-      info.querySelector('.card-desc').textContent = badgeText(badge.id, tier);
+      info.querySelector('.card-desc').textContent = badgeDesc(badge, tier);
       card.appendChild(info);
       card.addEventListener('click', () => {
         store.setBadge(badge.id);
@@ -219,11 +223,11 @@ function pulsing(store, player) {
 function armedFlag(state, player) {
   const turn = state.turn;
   if (!turn || state.currentPlayerId !== player.id) return null;
-  if (player.badge === 'doubling' && turn.doubleArmed) return { short: '×2', long: '×2 на следующие кости' };
-  if (turn.extraDice > 0 && (player.badge === 'might' || player.badge === 'bird_king')) return { short: '+1', long: '+1 кость в этом ходу' };
+  if (player.badge === 'doubling' && turn.doubleArmed) return { short: '×2', long: t('badge.flag.double') };
+  if (turn.extraDice > 0 && (player.badge === 'might' || player.badge === 'bird_king')) return { short: '+1', long: t('badge.flag.extra') };
   if (player.badge === 'warlord' && turn.bankMultiplier > 1) {
     const pct = Math.round((turn.bankMultiplier - 1) * 100);
-    return { short: `+${pct}%`, long: `+${pct}% к банку хода` };
+    return { short: `+${pct}%`, long: t('badge.flag.bank', { pct: pct }) };
   }
   return null;
 }
@@ -236,7 +240,7 @@ export function scoreBadge(state, store, player) {
   const el = document.createElement('span');
   el.className = 'score-badge' + (pulsing(store, player) ? ' pulse' : '');
   el.dataset.inspect = 'badge';
-  el.title = badge.name;
+  el.title = localizedBadgeName(badge);
   const used = badge.kind === 'active' && player.badgeCharges === 0;
   el.appendChild(medallion(badge.id, used ? ['spent'] : [], player.badgeTier));
   if (badge.kind === 'active') el.appendChild(charges(badge, player.badgeTier, player.badgeCharges));
@@ -253,8 +257,8 @@ export function scoreBadge(state, store, player) {
 
 // Text of the activate button while the player is choosing dice for the badge.
 function targetingLabel(store) {
-  if (store.badgePicks && store.badgePicks.size > 0) return `Перебросить (${store.badgePicks.size})`;
-  return 'Отмена';
+  if (store.badgePicks && store.badgePicks.size > 0) return t('action.badge.reroll_n', { n: store.badgePicks.size });
+  return t('action.badge.target_cancel');
 }
 
 // Phone layout: the badge action lives with the other action buttons.
@@ -274,9 +278,9 @@ export function renderBadgeAction(state, store) {
   const text = document.createElement('span');
   if (store.badgeTargeting) {
     const picks = targetingLabel(store);
-    text.textContent = picks === 'Отмена' ? 'Отмена — не тратить бляху' : picks;
-  } else if (act && act.rescue) text.textContent = 'Воскресить!';
-  else text.textContent = `${badge.name} (${me.badgeCharges})`;
+    text.textContent = picks === t('action.badge.target_cancel') ? t('action.badge.target_cancel_full') : picks;
+  } else if (act && act.rescue) text.textContent = t('action.badge.rescue');
+  else text.textContent = `${localizedBadgeName(badge)} (${me.badgeCharges})`;
   label.appendChild(text);
 }
 
@@ -298,15 +302,15 @@ function chip(state, store, player, mine) {
   text.className = 'badge-chip-text';
   const owner = document.createElement('span');
   owner.className = 'badge-chip-owner';
-  owner.textContent = mine ? 'Ваша бляха' : player.name;
+  owner.textContent = mine ? t('badge.chip.mine') : player.name;
   const name = document.createElement('span');
   name.className = 'badge-chip-name';
-  name.textContent = badge.name;
+  name.textContent = localizedBadgeName(badge);
   text.append(owner, name, charges(badge, player.badgeTier, player.badgeCharges));
   if (player.shield > 0) {
     const s = document.createElement('span');
     s.className = 'badge-chip-flag';
-    s.textContent = player.shield > 1 ? `щитов: ${player.shield}` : 'щит готов';
+    s.textContent = player.shield > 1 ? t('badge.chip.shields', { n: player.shield }) : t('badge.chip.shield_ready');
     text.appendChild(s);
   }
   const flag = armedFlag(state, player);
@@ -328,7 +332,8 @@ function chip(state, store, player, mine) {
       btn.textContent = targetingLabel(store);
       btn.classList.add('targeting');
     } else {
-      btn.innerHTML = `${act && act.rescue ? 'Воскресить!' : 'Применить'} <span class="hotkey">B</span>`;
+      const label = act && act.rescue ? t('action.badge.rescue') : t('action.badge.activate');
+      btn.innerHTML = `${label} <span class="hotkey">B</span>`;
       if (act && act.rescue) btn.classList.add('urgent');
     }
     el.appendChild(btn);
@@ -344,22 +349,23 @@ function badgeInfo(badge, player, mine) {
   head.appendChild(medallion(badge.id, ['large'], player.badgeTier));
   const titles = document.createElement('div');
   titles.innerHTML = '<div class="info-owner"></div><div class="info-name"></div><div class="info-kind"></div>';
-  titles.querySelector('.info-owner').textContent = mine ? 'Ваша бляха' : `Бляха игрока ${player.name}`;
-  titles.querySelector('.info-name').textContent = badge.name;
+  titles.querySelector('.info-owner').textContent = mine ? t('badge.info.mine') : t('badge.info.other', { name: player.name });
+  titles.querySelector('.info-name').textContent = localizedBadgeName(badge);
   titles.querySelector('.info-kind').textContent = badge.kind === 'active'
-    ? `Активная · осталось зарядов: ${player.badgeCharges} из ${badgeStats(badge.id, player.badgeTier).charges}`
+    ? t('badge.info.active_left', { left: player.badgeCharges, total: badgeStats(badge.id, player.badgeTier).charges })
     : badgeKindLabel(badge, player.badgeTier);
   head.appendChild(titles);
   box.appendChild(head);
   const desc = document.createElement('p');
   desc.className = 'info-desc';
-  desc.textContent = badgeText(badge.id, player.badgeTier);
+  desc.textContent = badgeDesc(badge, player.badgeTier);
   box.appendChild(desc);
-  if (BADGE_TIPS[badge.id]) {
-    const tip = document.createElement('p');
-    tip.className = 'info-tip';
-    tip.textContent = BADGE_TIPS[badge.id];
-    box.appendChild(tip);
+  const tip = tipText(badge.id);
+  if (tip) {
+    const tipEl = document.createElement('p');
+    tipEl.className = 'info-tip';
+    tipEl.textContent = tip;
+    box.appendChild(tipEl);
   }
   return box;
 }
@@ -393,10 +399,13 @@ export function renderBadgesReveal(state) {
     const text = document.createElement('span');
     const used = (p.badgeLog || []).filter((e) => e.type === 'badge_activated').length;
     const blocked = (p.badgeLog || []).filter((e) => e.type === 'badge_blocked').length;
-    let summary = badge.kind === 'passive' ? 'работала всю партию' : `применена ${used} из ${badgeStats(badge.id, p.badgeTier).charges}`;
-    if (blocked) summary += `, сгорело зарядов: ${blocked}`;
+    const total = badgeStats(badge.id, p.badgeTier).charges;
+    let summary = badge.kind === 'passive'
+      ? t('badge.reveal.passive')
+      : t('badge.reveal.active', { used: used, total: total });
+    if (blocked) summary += t('badge.reveal.blocked', { n: blocked });
     const rarity = badge.special ? '' : ` (${tierLabel(p.badgeTier).toLowerCase()})`;
-    text.textContent = `${p.fullName || p.name} — ${badge.name}${rarity}: ${summary}`;
+    text.textContent = `${p.fullName || p.name} — ${localizedBadgeName(badge)}${rarity}: ${summary}`;
     row.appendChild(text);
     list.appendChild(row);
   }
@@ -406,20 +415,25 @@ export function badgeHistoryText(h, nameOf) {
   const badge = BADGES_MAP[h.badgeId];
   if (!badge) return null;
   const who = nameOf(h.playerId);
+  const name = localizedBadgeName(badge);
   switch (h.type) {
     case 'badge_chosen':
-      return `${who} играет с бляхой: ${badge.name}`;
+      return t('badge.history.chosen', { who: who, name: name });
     case 'badge_blocked':
-      return `${who}: ${badge.name} сгорела — её погасила Бляха защиты (${nameOf(h.byPlayerId)})`;
+      return t('badge.history.blocked', { who: who, name: name, by: nameOf(h.byPlayerId) });
     case 'badge_activated':
       if (badge.id === 'transmutation' || badge.id === 'exchange') {
-        return `${who}: ${badge.name} — кость ${h.from} → ${h.to}`;
+        return t('badge.history.transmute', { who: who, name: name, from: h.from, to: h.to });
       }
-      if (badge.target === 'dice') return `${who}: ${badge.name} — переброс [${h.from.join(', ')}] → [${h.to.join(', ')}]`;
-      if (badge.target === 'turnStart') return `${who}: ${badge.name} — седьмая кость в этом ходу`;
-      if (badge.id === 'warlord') return `${who}: ${badge.name} — банк хода +${Math.round((h.multiplier - 1) * 100)}%`;
-      if (badge.id === 'resurrection') return `${who}: ${badge.name} — зонк отменён, бросок [${h.dice.join(', ')}]`;
-      return `${who}: ${badge.name} — следующие кости дадут ×2`;
+      if (badge.target === 'dice') {
+        return t('badge.history.reroll', { who: who, name: name, from: h.from.join(', '), to: h.to.join(', ') });
+      }
+      if (badge.target === 'turnStart') return t('badge.history.extra', { who: who, name: name });
+      if (badge.id === 'warlord') {
+        return t('badge.history.bank', { who: who, name: name, pct: Math.round((h.multiplier - 1) * 100) });
+      }
+      if (badge.id === 'resurrection') return t('badge.history.rescue', { who: who, name: name, dice: h.dice.join(', ') });
+      return t('badge.history.double', { who: who, name: name });
     default:
       return null;
   }

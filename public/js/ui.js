@@ -7,6 +7,8 @@ import { scoreWithBadge, badgeStats, BADGES_MAP } from './engine/badges.js';
 import { renderBadgeLobby, renderBadgeBar, renderBadgeAction, renderBadgesReveal, badgeHistoryText, scoreBadge } from './badges.js';
 import { toggleInfoCard } from './infocard.js';
 import { scatterPositions, SCATTER_SIZES, MARKER_H } from './scatter.js';
+import { t } from './i18n.js';
+import { localizedDieName, localizedDieDesc, localizedDieShortName, localizedBadgeName, localizedBotName } from './i18n-catalog.js';
 
 const DEFAULT_DICE_COLOR = '#f4e8c1';
 
@@ -36,12 +38,12 @@ function lobbyStatusText(state, store) {
   const me = state.players.find((p) => p.id === store.myPlayerId);
   if (_countdownEnd) {
     const left = Math.max(1, Math.ceil((_countdownEnd - Date.now()) / 1000));
-    return `Все готовы — игра начнётся через ${left}…`;
+    return t('lobby.status.countdown', { left: left });
   }
-  if (state.players.length < 2) return 'Пригласите соперника по ссылке или добавьте бота.';
-  if (!state.players.every((p) => p.connected)) return 'Ждём, пока соперник переподключится…';
-  if (me && !me.ready) return 'Соберите кости и нажмите «Готов».';
-  return 'Вы готовы. Ждём соперника…';
+  if (state.players.length < 2) return t('lobby.status.invite');
+  if (!state.players.every((p) => p.connected)) return t('lobby.status.waiting_opp');
+  if (me && !me.ready) return t('lobby.status.choose');
+  return t('lobby.status.ready');
 }
 
 let _lobbyView = null;
@@ -107,6 +109,7 @@ export function dieElement(value, classes = [], typeId = null) {
   const dt = DICE_TYPES_MAP[typeId];
   const glyph = dt && dt.faceGlyphs && dt.faceGlyphs[value];
   if (glyph && FACE_GLYPHS[glyph]) {
+    el.classList.add('has-glyph');
     const g = document.createElement('span');
     g.className = `die-glyph glyph-${glyph}`;
     g.innerHTML = FACE_GLYPHS[glyph];
@@ -166,19 +169,19 @@ function renderLobby(state, store) {
   for (const p of state.players) {
     const row = document.createElement('div');
     row.className = 'lobby-player' + (p.connected ? ' online' : ' offline') + (p.isBot ? ' is-bot' : '');
-    const youBadge = p.id === store.myPlayerId ? ' <span class="you">(вы)</span>' : '';
-    const botBadge = p.isBot ? ' <span class="bot-badge" title="бот">🤖</span>' : '';
-    row.innerHTML = `<span class="dot"></span><span class="name">${escapeHtml(p.name)}</span>${botBadge}${youBadge}`;
+    const youBadge = p.id === store.myPlayerId ? ` <span class="you">${escapeHtml(t('lobby.you'))}</span>` : '';
+    const botBadge = p.isBot ? ` <span class="bot-badge" title="${escapeHtml(t('lobby.bot'))}">🤖</span>` : '';
+    row.innerHTML = `<span class="dot"></span><span class="name">${escapeHtml(localizedBotName(p.name))}</span>${botBadge}${youBadge}`;
     if (!p.isBot && state.players.length > 1) {
       const mark = document.createElement('span');
       mark.className = 'ready-mark' + (p.ready ? ' ready' : '');
-      mark.textContent = p.ready ? '✓ готов' : 'выбирает…';
+      mark.textContent = p.ready ? t('lobby.ready_mark.ready') : t('lobby.ready_mark.choosing');
       row.appendChild(mark);
     }
     if (p.isBot) {
       const removeBtn = document.createElement('button');
       removeBtn.className = 'ghost small';
-      removeBtn.textContent = '× убрать';
+      removeBtn.textContent = t('lobby.remove_bot');
       removeBtn.dataset.action = 'remove-bot';
       row.appendChild(removeBtn);
     }
@@ -188,13 +191,13 @@ function renderLobby(state, store) {
   for (let i = 0; i < empty; i++) {
     const row = document.createElement('div');
     row.className = 'lobby-player waiting';
-    row.innerHTML = '<span class="dot"></span><span class="name">Ожидание игрока…</span>';
+    row.innerHTML = `<span class="dot"></span><span class="name">${escapeHtml(t('lobby.waiting.player'))}</span>`;
     // Кнопка «Добавить бота» — только в свободный слот, и только если есть хоть один человек
     const hasHuman = state.players.some((p) => !p.isBot);
     if (hasHuman) {
       const addBtn = document.createElement('button');
       addBtn.className = 'ghost small';
-      addBtn.textContent = '+ Добавить бота';
+      addBtn.textContent = t('lobby.add_bot');
       addBtn.dataset.action = 'add-bot';
       row.appendChild(addBtn);
     }
@@ -229,7 +232,7 @@ function renderLobby(state, store) {
   const me = state.players.find((p) => p.id === store.myPlayerId);
   const readyBtn = document.getElementById('ready-btn');
   readyBtn.disabled = state.players.length < 2 || !state.players.every((p) => p.connected);
-  readyBtn.textContent = me && me.ready ? 'Не готов' : 'Готов';
+  readyBtn.textContent = me && me.ready ? t('lobby.not_ready') : t('lobby.ready');
   readyBtn.classList.toggle('is-ready', !!(me && me.ready));
   renderLobbyStatus(state, store);
 
@@ -237,21 +240,19 @@ function renderLobby(state, store) {
   renderBadgeLobby(store, currentMode, settings.tier);
 }
 
-const LOADOUT_TEXTS = {
-  cosmetic: {
-    label: 'Внешний вид костей:',
-    hint: 'Нажмите на кость, чтобы сменить облик.',
-    picker: 'Внешний вид кости',
-  },
-  cheating: {
-    label: 'Мои кости:',
-    hint: `Нажмите на кость, чтобы сменить её. Шулерских — до ${MAX_SPECIAL_DICE}, каждой по одной.`,
-    picker: 'Выбрать кость',
-  },
-};
-
 function loadoutTexts(mode) {
-  return modeAllowsSpecialDice(mode) ? LOADOUT_TEXTS.cheating : LOADOUT_TEXTS.cosmetic;
+  if (modeAllowsSpecialDice(mode)) {
+    return {
+      label: t('loadout.cheating.label'),
+      hint: t('loadout.cheating.hint', { max: MAX_SPECIAL_DICE }),
+      picker: t('loadout.cheating.picker'),
+    };
+  }
+  return {
+    label: t('loadout.cosmetic.label'),
+    hint: t('loadout.cosmetic.hint'),
+    picker: t('loadout.cosmetic.picker'),
+  };
 }
 
 function renderLoadoutTexts(mode) {
@@ -279,8 +280,8 @@ function renderLoadout(store) {
     slot.appendChild(preview);
     const nameTag = document.createElement('span');
     nameTag.className = 'slot-name';
-    nameTag.textContent = typeId !== 'normal' ? (dt && dt.name) || '' : '';
-    slot.title = (dt && dt.name) || '';
+    nameTag.textContent = typeId !== 'normal' && dt ? localizedDieShortName(dt) : '';
+    slot.title = dt ? localizedDieName(dt) : '';
     slot.appendChild(nameTag);
     slot.addEventListener('click', () => openDicePicker(store, i));
     slotsEl.appendChild(slot);
@@ -303,8 +304,10 @@ function openDicePicker(store, slotIdx) {
   const slotType = DICE_TYPES_MAP[loadout[slotIdx]];
   const currentSlotIsSpecial = slotType && slotType.special;
 
-  const cheating = DICE_TYPES.filter((d) => d.special);
-  const cosmetic = DICE_TYPES.filter((d) => !d.special);
+  const unlocked = (d) => !d.unlockable || (store.unlocks && store.unlocks.has(d.id));
+  const unlockableFirst = (list) => list.filter((d) => d.unlockable).concat(list.filter((d) => !d.unlockable));
+  const cheating = unlockableFirst(DICE_TYPES.filter((d) => d.special && unlocked(d)));
+  const cosmetic = unlockableFirst(DICE_TYPES.filter((d) => !d.special && unlocked(d)));
 
   function show(dice) {
     catalog.innerHTML = '';
@@ -320,8 +323,8 @@ function openDicePicker(store, slotIdx) {
     return;
   }
   const groups = [
-    { id: 'cheating', label: `Шулерские (${cheating.length})`, dice: cheating },
-    { id: 'cosmetic', label: `Обычные (${cosmetic.length})`, dice: cosmetic },
+    { id: 'cheating', label: t('picker.tab.cheating', { n: cheating.length }), dice: cheating },
+    { id: 'cosmetic', label: t('picker.tab.cosmetic', { n: cosmetic.length }), dice: cosmetic },
   ];
   const startCosmetic = !!slotType && !slotType.special && slotType.id !== 'normal';
   function select(group) {
@@ -358,8 +361,14 @@ function diceCard(store, dt, loadout, slotIdx, currentSpecials, currentSlotIsSpe
   const info = document.createElement('div');
   info.className = 'card-info';
   const left = MAX_SAME_SPECIAL - sameCount + (isActive ? 1 : 0);
-  const stockLabel = dt.special ? ` <span class="card-stock">в наличии: ${left}</span>` : '';
-  info.innerHTML = `<div class="card-name">${escapeHtml(dt.name)}${stockLabel}</div><div class="card-desc">${escapeHtml(dt.description)}</div>`;
+  const stockLabel = dt.special ? ` <span class="card-stock">${escapeHtml(t('die.stock', { left: left }))}</span>` : '';
+  info.innerHTML = `<div class="card-name">${escapeHtml(localizedDieName(dt))}${stockLabel}</div><div class="card-desc">${escapeHtml(localizedDieDesc(dt))}</div>`;
+  if (dt.unlockable && store.unlocks && store.unlocks.has(dt.id)) {
+    const giftTag = document.createElement('span');
+    giftTag.className = 'card-gift-badge';
+    giftTag.textContent = t('picker.gift');
+    info.querySelector('.card-name').appendChild(giftTag);
+  }
   card.appendChild(info);
 
   card.appendChild(probBars(dt));
@@ -387,8 +396,8 @@ function probBars(dt) {
 }
 
 function dieKindLabel(dt) {
-  if (dt.special) return 'Шулерская кость';
-  return dt.id === 'normal' ? 'Обычная кость' : 'Только внешний вид — катится честно';
+  if (dt.special) return t('die.kind.cheat');
+  return dt.id === 'normal' ? t('die.kind.normal') : t('die.kind.cosmetic');
 }
 
 function dieInfo(dt, face, ownerLabel) {
@@ -402,7 +411,7 @@ function dieInfo(dt, face, ownerLabel) {
   const titles = document.createElement('div');
   titles.innerHTML = '<div class="info-owner"></div><div class="info-name"></div><div class="info-kind"></div>';
   titles.querySelector('.info-owner').textContent = ownerLabel;
-  titles.querySelector('.info-name').textContent = dt.name;
+  titles.querySelector('.info-name').textContent = localizedDieName(dt);
   const kind = titles.querySelector('.info-kind');
   kind.textContent = dieKindLabel(dt);
   if (dt.special) kind.classList.add('cheat');
@@ -410,20 +419,26 @@ function dieInfo(dt, face, ownerLabel) {
   box.appendChild(head);
   const desc = document.createElement('p');
   desc.className = 'info-desc';
-  desc.textContent = dt.description;
+  desc.textContent = localizedDieDesc(dt);
   box.appendChild(desc);
   box.appendChild(probBars(dt));
   return box;
 }
 
+function showInfoCard(anchor, state, store, typeId, ownerId, key, faceValue) {
+  const dt = DICE_TYPES_MAP[typeId] || DICE_TYPES_MAP.normal;
+  const owner = ownerId === store.myPlayerId ? t('die.owner.you') : t('die.owner.other', { name: nameOf(state, ownerId) });
+  let face = faceValue;
+  if (face === undefined && anchor && anchor.dataset) face = Number(anchor.dataset.value);
+  toggleInfoCard(anchor, dieInfo(dt, face, owner), key);
+}
+
 // Clicking a die you cannot select shows what it is — this is how players read each other's dice.
 function makeInspectable(el, state, store, typeId, ownerId, key) {
-  const dt = DICE_TYPES_MAP[typeId] || DICE_TYPES_MAP.normal;
   el.classList.add('inspectable');
   el.dataset.inspect = 'die';
   el.addEventListener('click', () => {
-    const owner = ownerId === store.myPlayerId ? 'Ваша кость' : `Кость игрока ${nameOf(state, ownerId)}`;
-    toggleInfoCard(el, dieInfo(dt, Number(el.dataset.value), owner), key);
+    showInfoCard(el, state, store, typeId, ownerId, key);
   });
 }
 
@@ -451,7 +466,9 @@ function renderTurnIndicator(state, store) {
   el.classList.toggle('mine', isMine);
   el.classList.toggle('theirs', !isMine);
   const modeCfg = GAME_MODES[state.gameMode] || GAME_MODES[DEFAULT_GAME_MODE];
-  const modeTag = ` · ${modeCfg.name}`;
+  const modeKey = 'mode.' + state.gameMode;
+  const modeName = t(modeKey);
+  const modeTag = ` · ${modeName === modeKey ? modeCfg.name : modeName}`;
   // While a badge waits for dice, the banner says what to tap: it never covers the table.
   const targetHint = badgeTargetHint(state, store);
   el.classList.toggle('targeting', !!targetHint);
@@ -464,12 +481,12 @@ function renderTurnIndicator(state, store) {
     return;
   }
   if (isMine) {
-    const hint = state.turn && state.turn.awaitingFirstRoll ? '  (Space = бросить)' : '';
-    textEl.textContent = `Ваш ход${modeTag}${hint}`;
+    const hint = state.turn && state.turn.awaitingFirstRoll ? t('turn.hint.space') : '';
+    textEl.textContent = `${t('turn.your_move')}${modeTag}${hint}`;
   } else {
     const oppName = nameOf(state, state.currentPlayerId);
-    const hint = state.turn && state.turn.diceOnTable && state.turn.diceOnTable.length ? '  (нажмите на кость — узнаете о ней)' : '';
-    textEl.textContent = `Ход: ${oppName}${modeTag}${hint}`;
+    const hint = state.turn && state.turn.diceOnTable && state.turn.diceOnTable.length ? t('turn.hint.inspect') : '';
+    textEl.textContent = `${t('turn.opponent_move', { name: oppName })}${modeTag}${hint}`;
   }
 }
 
@@ -481,9 +498,9 @@ function badgeTargetHint(state, store) {
   if (!badge) return null;
   if (badge.target === 'dice') {
     const max = badgeStats(badge.id, me.badgeTier).rerollMax;
-    return max === 1 ? 'Отметьте кость и нажмите «Перебросить» · Esc — отмена' : `Отметьте до ${max} костей и нажмите «Перебросить» · Esc — отмена`;
+    return max === 1 ? t('action.badge.choose_one_die') : t('action.badge.choose_many_dice', { max: max });
   }
-  return `Выберите кость — ${badge.name} · Esc — отмена`;
+  return t('action.badge.choose_die', { name: localizedBadgeName(badge) });
 }
 
 function renderScorePanel(state, store) {
@@ -504,17 +521,17 @@ function renderScorePanel(state, store) {
   const p1SelScore = p1IsMe ? selectionScore : oppSelScore;
   const p2SelScore = p1IsMe ? oppSelScore : selectionScore;
 
-  const offlineMark = (p) => p.connected ? '' : ' <span class="offline-dot" title="нет связи">●</span>';
-  const youMark = (p) => p.id === store.myPlayerId ? ' (вы)' : '';
+  const offlineMark = (p) => p.connected ? '' : ` <span class="offline-dot" title="${escapeHtml(t('score.offline'))}">●</span>`;
+  const youMark = (p) => p.id === store.myPlayerId ? escapeHtml(t('score.you')) : '';
 
   const table = document.createElement('table');
   table.className = 'score-table';
   table.innerHTML = `
     <thead>
       <tr>
-        <th class="p1 ${isP1Turn ? 'current' : ''}">${escapeHtml(p1.name)}${youMark(p1)}${offlineMark(p1)}</th>
-        <th class="mid">Цель</th>
-        <th class="p2 ${isP2Turn ? 'current' : ''}">${escapeHtml(p2.name)}${youMark(p2)}${offlineMark(p2)}</th>
+        <th class="p1 ${isP1Turn ? 'current' : ''}">${escapeHtml(localizedBotName(p1.name))}${youMark(p1)}${offlineMark(p1)}</th>
+        <th class="mid">${escapeHtml(t('score.goal'))}</th>
+        <th class="p2 ${isP2Turn ? 'current' : ''}">${escapeHtml(localizedBotName(p2.name))}${youMark(p2)}${offlineMark(p2)}</th>
       </tr>
     </thead>
     <tbody>
@@ -525,12 +542,12 @@ function renderScorePanel(state, store) {
       </tr>
       <tr>
         <td class="p1">${isP1Turn ? turn.roundScore || 0 : 0}</td>
-        <td class="mid label">раунд</td>
+        <td class="mid label">${escapeHtml(t('score.round'))}</td>
         <td class="p2">${isP2Turn ? turn.roundScore || 0 : 0}</td>
       </tr>
       <tr>
         <td class="p1">${isP1Turn ? p1SelScore : 0}</td>
-        <td class="mid label">отобрано</td>
+        <td class="mid label">${escapeHtml(t('score.selected'))}</td>
         <td class="p2">${isP2Turn ? p2SelScore : 0}</td>
       </tr>
     </tbody>
@@ -540,7 +557,7 @@ function renderScorePanel(state, store) {
   if (b1 || b2) {
     const row = document.createElement('tr');
     row.className = 'badge-row';
-    row.innerHTML = '<td class="p1"></td><td class="mid label">бляха</td><td class="p2"></td>';
+    row.innerHTML = `<td class="p1"></td><td class="mid label">${escapeHtml(t('score.badge'))}</td><td class="p2"></td>`;
     if (b1) row.children[0].appendChild(b1);
     if (b2) row.children[2].appendChild(b2);
     table.tBodies[0].prepend(row);
@@ -549,11 +566,8 @@ function renderScorePanel(state, store) {
 }
 
 // Short name for the tag under a selected die: "Игральная кость Лю" -> "Лю".
-const SHORT_NAMES = { pie: 'Пирог', normal: 'Обычная' };
 export function shortDieName(dt) {
-  if (SHORT_NAMES[dt.id]) return SHORT_NAMES[dt.id];
-  const s = dt.name.replace(/(^|\s)(игральная\s+)?кость(\s|$)/i, ' ').replace(/\s+/g, ' ').trim();
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : dt.name;
+  return localizedDieShortName(dt);
 }
 
 function renderDice(state, store) {
@@ -567,8 +581,8 @@ function renderDice(state, store) {
   if (turn.awaitingFirstRoll) {
     const hint = document.createElement('div');
     hint.className = 'turn-hint';
-    if (isMine) hint.textContent = 'Ваш ход. Нажмите «Бросить» или Space.';
-    else hint.textContent = `Ход игрока ${nameOf(state, state.currentPlayerId)}…`;
+    if (isMine) hint.textContent = t('turn.first.mine');
+    else hint.textContent = t('turn.first.opp', { name: nameOf(state, state.currentPlayerId) });
     area.appendChild(hint);
     return;
   }
@@ -610,7 +624,7 @@ function renderDice(state, store) {
     const el = dieElement(displayV, classes, typeId);
     const diceType = DICE_TYPES_MAP[typeId];
     applyDieColor(el, (diceType && diceType.color) || DEFAULT_DICE_COLOR, !!(diceType && diceType.special));
-    if (diceType) el.title = diceType.name;
+    if (diceType) el.title = localizedDieName(diceType);
     el.dataset.idx = String(i);
 
     const s = scatter.positions[i];
@@ -627,21 +641,78 @@ function renderDice(state, store) {
     if (targeting) {
       el.addEventListener('click', () => store.onBadgeTarget && store.onBadgeTarget(i));
     } else if (isMine && !blocked && !store.rolling) {
-      el.addEventListener('click', () => store.toggleSelection(i));
+      const key = `table:${i}:${typeId}:${realV}`;
+      let pressTimer = null;
+      let suppressClick = false;
+      let startX = 0;
+      let startY = 0;
+      const clearPress = () => {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      };
+      el.addEventListener('click', (e) => {
+        if (suppressClick) {
+          suppressClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        store.toggleSelection(i);
+      });
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (suppressClick) return;
+        showInfoCard(el, state, store, typeId, state.currentPlayerId, key, realV);
+      });
+      el.addEventListener('touchstart', (e) => {
+        suppressClick = false;
+        const t = e.touches && e.touches[0];
+        startX = t ? t.clientX : 0;
+        startY = t ? t.clientY : 0;
+        clearPress();
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          suppressClick = true;
+          showInfoCard(el, state, store, typeId, state.currentPlayerId, key, realV);
+        }, 450);
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        if (!pressTimer) return;
+        const t = e.touches && e.touches[0];
+        if (t && (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10)) clearPress();
+      }, { passive: true });
+      el.addEventListener('touchend', clearPress, { passive: true });
+      el.addEventListener('touchcancel', clearPress, { passive: true });
     } else if (!isMine && !store.rolling) {
       makeInspectable(el, state, store, typeId, state.currentPlayerId, `table:${i}:${typeId}:${realV}`);
     }
     area.appendChild(el);
-    if (selected && showLabels) area.appendChild(dieLabel(diceType || DICE_TYPES_MAP.normal, s, dieSize, scatter, areaW));
+    if (selected && showLabels) {
+      area.appendChild(dieLabel(diceType || DICE_TYPES_MAP.normal, s, dieSize, scatter, areaW, {
+        state,
+        store,
+        typeId,
+        ownerId: state.currentPlayerId,
+        key: `label:${i}:${typeId}:${realV}`,
+        value: realV,
+      }));
+    }
   }
 }
 
 // Name tag under a die the player has selected, in the room the scatter reserved below it.
-function dieLabel(dt, pos, dieSize, scatter, areaW) {
+function dieLabel(dt, pos, dieSize, scatter, areaW, inspect) {
   const tag = document.createElement('div');
   tag.className = 'die-label' + (dt.special ? ' special' : '');
-  tag.textContent = shortDieName(dt);
-  tag.title = dt.name;
+  tag.textContent = localizedDieShortName(dt);
+  tag.title = t('die.inspect_title');
+  tag.style.cursor = 'help';
+  if (inspect) {
+    tag.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showInfoCard(tag, inspect.state, inspect.store, inspect.typeId, inspect.ownerId, inspect.key, inspect.value);
+    });
+  }
   const centre = pos.x + dieSize / 2;
   const half = scatter.labelW / 2;
   tag.style.maxWidth = `${scatter.labelW}px`;
@@ -675,7 +746,7 @@ function renderLockedTray(state, store) {
   if (locked.length > 0) {
     const label = document.createElement('span');
     label.className = 'tray-label';
-    label.textContent = 'Отложено:';
+    label.textContent = t('locked.label');
     tray.appendChild(label);
     for (let i = 0; i < locked.length; i++) {
       const typeId = lockedTypeIds[i] || 'normal';
@@ -690,7 +761,7 @@ function renderLockedTray(state, store) {
   if (oppValues.length > 0) {
     const sep = document.createElement('span');
     sep.className = 'tray-label tentative-label';
-    sep.textContent = 'Выбирает:';
+    sep.textContent = t('locked.tentative');
     tray.appendChild(sep);
     for (let j = 0; j < oppIndices.length; j++) {
       const v = dice[oppIndices[j]];
@@ -755,10 +826,12 @@ function renderFinished(state, store) {
   const text = document.getElementById('winner-text');
   const winner = state.players.find((p) => p.id === state.winnerId);
   if (winner) {
-    const display = winner.fullName || winner.name;
-    text.textContent = `${display} победил${winner.id === store.myPlayerId ? 'и (вы!)' : '!'}`;
+    const display = localizeBotFullName(winner);
+    text.textContent = winner.id === store.myPlayerId
+      ? t('finished.winner.you', { name: display })
+      : t('finished.winner', { name: display });
   } else {
-    text.textContent = 'Игра завершена';
+    text.textContent = t('finished.game_over');
   }
 
   const reveal = document.getElementById('bot-reveal');
@@ -766,7 +839,7 @@ function renderFinished(state, store) {
   if (reveal) {
     if (bot && bot.fullName) {
       reveal.hidden = false;
-      document.getElementById('bot-reveal-name').textContent = bot.fullName;
+      document.getElementById('bot-reveal-name').textContent = localizeBotFullName(bot);
       document.getElementById('bot-reveal-desc').textContent = describeMood(bot.mood);
     } else {
       reveal.hidden = true;
@@ -775,16 +848,11 @@ function renderFinished(state, store) {
   renderBadgesReveal(state);
 }
 
-const MOOD_DESCRIPTIONS = {
-  cautious: 'играл осторожно, банковал рано',
-  calculated: 'действовал сбалансированно',
-  bold: 'шёл на лишние броски, охотился за hot dice',
-  reckless: 'катил кости почти до конца хода каждый раз',
-  'cold-blooded': 'играл хладнокровно, без эмоций',
-  wild: 'был непредсказуем — порой банковал гроши, порой шёл ва-банк',
-};
 function describeMood(mood) {
-  return MOOD_DESCRIPTIONS[mood] || '';
+  if (!mood) return '';
+  const key = 'mood.' + mood;
+  const text = t(key);
+  return text === key ? '' : text;
 }
 
 // Score a held set as the server will: badge combos for the current player, ×2 if doubling is armed.
@@ -826,9 +894,20 @@ export function showOverlay(text, kind = 'info', durationMs = 1800) {
   }, durationMs);
 }
 
+function localizeBotFullName(p) {
+  if (!p) return '';
+  if (!p.fullName) return localizedBotName(p.name || '');
+  const first = p.name || '';
+  const translated = localizedBotName(first);
+  if (first && translated !== first && p.fullName.indexOf(first + ' ') === 0) {
+    return translated + p.fullName.slice(first.length);
+  }
+  return p.fullName;
+}
+
 function nameOf(state, playerId) {
   const p = state.players.find((pl) => pl.id === playerId);
-  return (p && p.name) || '?';
+  return (p && localizedBotName(p.name)) || '?';
 }
 
 function formatHistory(h, state) {
@@ -838,26 +917,33 @@ function formatHistory(h, state) {
     case 'game_started': {
       const firstName = h.firstPlayerId ? nameOf(state, h.firstPlayerId) : null;
       return firstName
-        ? `[${ts}] Игра началась (цель ${h.targetScore}), первым ходит ${firstName}`
-        : `[${ts}] Игра началась (цель ${h.targetScore})`;
+        ? t('history.game_started', { ts: ts, target: h.targetScore, first: firstName })
+        : t('history.game_started_no_first', { ts: ts, target: h.targetScore });
     }
-    case 'rolled': return `[${ts}] ${who}: бросок [${h.dice.join(', ')}]`;
-    case 'held': return `[${ts}] ${who}: отложил [${h.dice.join(', ')}] = ${h.score}${h.doubled ? ' (×2)' : ''} (раунд: ${h.roundScore})`;
+    case 'rolled': return t('history.rolled', { ts: ts, who: who, dice: h.dice.join(', ') });
+    case 'held': return t('history.held', {
+      ts: ts,
+      who: who,
+      dice: h.dice.join(', '),
+      score: h.score,
+      doubled: h.doubled ? ' (×2)' : '',
+      round: h.roundScore,
+    });
     case 'farkle': return h.rescued
-      ? `[${ts}] ${who}: ЗОНК… но бляха спасла`
-      : `[${ts}] ${who}: ЗОНК! −${h.lostScore}`;
+      ? t('history.farkle_rescued', { ts: ts, who: who })
+      : t('history.farkle', { ts: ts, who: who, lost: h.lostScore });
     case 'badge_chosen':
     case 'badge_activated':
     case 'badge_blocked': {
       const text = badgeHistoryText(h, (id) => nameOf(state, id));
       return text ? `[${ts}] ${text}` : `[${ts}] ${h.type}`;
     }
-    case 'hot_dice': return `[${ts}] ${who}: HOT DICE! Все 6 заново`;
-    case 'banked': return `[${ts}] ${who}: банк +${h.score} → ${h.total}`;
-    case 'surrendered': return `[${ts}] ${who}: сдался`;
-    case 'won': return `[${ts}] ${who}: ПОБЕДА!`;
-    case 'turn_passed': return `[${ts}] Ход переходит к ${nameOf(state, h.toPlayerId)}`;
-    case 'aborted': return `[${ts}] Партия прервана (${h.reason})`;
+    case 'hot_dice': return t('history.hot_dice', { ts: ts, who: who });
+    case 'banked': return t('history.banked', { ts: ts, who: who, score: h.score, total: h.total });
+    case 'surrendered': return t('history.surrendered', { ts: ts, who: who });
+    case 'won': return t('history.won', { ts: ts, who: who });
+    case 'turn_passed': return t('history.turn_passed', { ts: ts, name: nameOf(state, h.toPlayerId) });
+    case 'aborted': return t('history.aborted', { ts: ts, reason: h.reason });
     default: return `[${ts}] ${h.type}`;
   }
 }

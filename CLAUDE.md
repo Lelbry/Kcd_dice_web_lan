@@ -14,7 +14,7 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
 
 ## Стек, запуск, тесты
 
-- Node 20+, `type: module`, Express + `ws`, zero bundler
+- Node >=22.13.0, `type: module`, Express + `ws` + встроенный `node:sqlite`, zero bundler
 - Клиент — vanilla HTML/CSS/ES-модули, без фреймворков
 - Клиентский JS должен работать в Chrome 74 (старый Яндекс.Браузер на Android):
   без `?.`, `??`, `||=`, `.at()`, `replaceAll`, `Object.hasOwn`, CSS `inset`.
@@ -22,7 +22,7 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   отступ в блоке `.no-flex-gap` в конце `main.css` (класс ставит скрипт в `index.html`).
   Проверяет `tests/compat.test.js`
 - `npm start` — поднимает сервер на `0.0.0.0:8080` (переопределить: `npm start -- --port 3000`)
-- `npm test` — `node:test` по `tests/{scoring,validate,bot,color,weights,balance,badges,compat,music,scatter,gzip,lobby}.test.js`
+- `npm test` — `node:test` по `tests/{scoring,validate,bot,color,weights,balance,badges,compat,music,scatter,gzip,lobby,auth-db}.test.js`
 - `npm run test:e2e` — Playwright UI smoke (`tests/e2e/`), сам поднимает сервер на :8091
 - Дополнительные ручные скрипты: `tests/ws-smoke.mjs`, `tests/bot-smoke.mjs`, `tests/rng-audit.mjs`, `scripts/simulate.js`
 - Dev-сервер в этой сессии запускать через `preview_start { name: "kcd2-dice" }`, если
@@ -50,9 +50,59 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   шулерские из `BOT_DICE_POOL` (часто дают 1 или 5) или сет Лю+Ци+Фер. Перед
   ходом бот показывает свой выбор (`select_preview`, `previewMs`). Решения — `decideBotAction` с порогом по настроению,
   `BotDriver.tick` подписан на `_onStateChanged` комнаты.
-- **Клиент:** `public/js/{main,net,state,ui,color,music}.js`. `Store` в `state.js`
+- **Клиент:** `public/js/{main,net,state,ui,color,music,auth}.js`. `Store` в `state.js`
   держит snapshot сервера + локальный selection + loadout (сохраняется в
-  `localStorage`). Рендер — `ui.js` (большой файл, около ~800 строк).
+  `localStorage`), а также `user`, `unlocks` (Set) и `setAuthUser()`. Рендер —
+  `ui.js` (большой файл, около ~900 строк). UI аккаунта — `auth.js` +
+  `styles/auth.css`.
+
+## Аккаунты, SQLite и подарки (v2.14.0)
+
+- **SQLite БД:** `server/db.js`, файл `data/kcddice.db` (в `.gitignore`, создаётся
+  автоматически). Таблицы: `users` (профиль, цвет, бляха, `loadouts`, рейтинг
+  Elo и счётчики PvP/ботов), `sessions` (HTTP-only cookie-сессии), `unlocks`
+  (подарочные unlock'и на пользователя), `gift_codes` (коды и правила
+  активации), `matches` (история партий → мини-статистика и Elo). API БД
+  экспортирует регистрацию/логин, сессии, профиль, unlock'и, подарки и
+  `recordMatch`.
+- **Auth и cookie:** REST `/api/auth/register`, `/api/auth/login`,
+  `/api/auth/logout`, `/api/auth/me`, `PATCH /api/profile`,
+  `POST /api/gift/redeem`. Сессия — **HTTP-only** cookie (`HttpOnly`,
+  `SameSite=Lax`, `Secure` под HTTPS/proxy), поэтому JS не читает токен.
+  WebSocket авторизуется по той же cookie на upgrade; после логина/логаута/
+  активации подарка клиент переподключает WS (`net.reconnect()`), чтобы
+  серверная сессия и unlock'и синхронизировались.
+- **`unlockable` кости:** запись в `dice-types.js` может иметь
+  `unlockable: true` (сейчас `italia_sunny_edition`). Такие кости скрыты в пикере, пока
+  id нет в `Store.unlocks`, и не проходят
+  `validateLoadoutArray(loadout, mode, unlockedIds)` /
+  `sanitizeLoadout(..., unlockedIds)` без unlock'а. Сервер проверяет unlock'и
+  игрока из сессии; гость не может собрать такую кость.
+- **`matches` / мини-статы:** `recordMatch` обновляет победы/игры против
+  людей и ботов и PvP-рейтинг (`rating`). Клиент после событий `won` /
+  `surrendered` заново запрашивает `GET /api/auth/me`, чтобы цифры в профиле
+  обновились без перезагрузки. **Правило 50% цели:** сдача сопернику
+  записывается в `matches`, статистику и Elo только если сдавшийся набрал
+  не меньше половины цели; ниже половины партия не сохраняется. В профиле
+  три плитки: `Игры` / `Победы` / `Поражения` (`#stat-games`, `#stat-wins`,
+  `#stat-losses`).
+- **Локализация (v2.14.4):** `public/js/i18n.js` — словарь RU/IT, `t()`,
+  `applyI18n()` (`data-i18n`, `data-i18n-html`, `data-i18n-title`,
+  `data-i18n-placeholder`, `data-i18n-aria`), `getLang`/`setLang`/`onLangChange`,
+  `localStorage['kcd2_lang']`; переключатель `#lang-switch` в шапке.
+  `public/js/i18n-catalog.js` — итальянские названия/описания всех костей и
+  блях (`localizedDieName`, `localizedDieDesc`, `localizedDieShortName`,
+  `localizedBadgeName`, `localizedBadgeDesc`), для `ru` — фолбэк на
+  `engine/dice-types.js` и `engine/badges.js`. Оба модуля должны быть в
+  `var MODULES` в `index.html`.
+- **`scripts/admin.js`** — CLI для администрирования БД: создание подарочных
+  кодов, просмотр/выдача unlock'ов (запуск через `node scripts/admin.js`).
+- **Подарки в UI:** `public/js/auth.js` (+`styles/auth.css`) — кнопка «Войти»,
+  круглый аватар с инициалом, компактные модалки `#auth-modal` и
+  `#profile-modal`, активация кода, `?gift=CODE` (гостю код запоминается и
+  активируется после входа/регистрации) и анимация `#gift-reveal-modal` с
+  сундуком, конфетти и превью `italia_sunny_edition` (грань 1 — конь, грань 6 — точки +
+  водяной знак). `'auth'` обязан быть в `var MODULES` в `index.html`.
 
 ## Зеркальные движки — ВАЖНЫЙ ИНВАРИАНТ
 
@@ -85,10 +135,11 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   Косметические (`special: false`) — без ограничений. Проверка —
   `validateLoadoutArray(loadout, mode)`, на старте — `sanitizeLoadout`.
 - У клиента свой loadout на каждый режим: `localStorage['kcd2_loadout_<mode>']`.
-- Каталог костей — `dice-types.js`, все 40 костей KCD2 перечислены в
+- Каталог костей — `dice-types.js`, все 40 костей KCD2 + подарочная
+  `italia_sunny_edition` (41-я, косметическая, `unlockable: true`) перечислены в
   `docs/DICE_REFERENCE.md` (веса сверены с inara.cz).
 - **Добавление новой кости** — всегда правим ОБА `dice-types.js` одной
-  записью `{id, name, description, weights:[w1..w6], color:'#…', special:bool}`.
+  записью `{id, name, description, weights:[w1..w6], color:'#…', special:bool, unlockable?:bool}`.
   Цвет должен быть насыщенным и уникальным. См. раздел «Как добавить новую
   кость» в `docs/DICE_REFERENCE.md`.
 - Веса — относительные целые. `rollWeighted` суммирует и бросает `Math.random()`.
@@ -137,9 +188,9 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
 
 ## Кэш-бустер и релизы
 
-При изменении любого CSS/JS в `public/` менять `?v=X.Y.Z` в трёх местах
-`public/index.html` одновременно (`main.css`, `dice.css`, `main.js`). Иначе у
-пользователей будет старый кэш. Сейчас стоит `?v=2.13.0`. Вложенные модули
+При изменении любого CSS/JS в `public/` менять `?v=X.Y.Z` во всех ссылках
+`public/index.html` одновременно (`main.css`, `dice.css`, `auth.css`, `main.js`).
+Иначе у пользователей будет старый кэш. Сейчас стоит `?v=2.14.6`. Вложенные модули
 (`ui.js`, `engine/*.js`, …) без версии — сервер отдаёт `.js/.css/.html` с
 `Cache-Control: no-cache`, браузер и Cloudflare перепроверяют их по ETag.
 После деплоя, меняющего экспорты модулей, один раз сделать Purge Cache в Cloudflare. Для крупных релизов
@@ -155,12 +206,17 @@ restart kcd-dice` (делает пользователь руками на VPS, 
 
 ## Полезные пути
 
-- `server/index.js` — HTTP + WS entry
+- `server/index.js` — HTTP + WS entry, REST `/api/*`, cookie-auth на upgrade
+- `server/db.js` — SQLite (`data/kcddice.db`): пользователи, сессии, unlock'и, подарки, матчи
 - `server/gzip-static.js` — отдаёт html/js/css из `public/` в gzip (только `node:zlib`, без npm-зависимостей:
   часть сетей в РФ рвёт соединение после ~16 КБ, сжатые файлы влезают)
 - `server/room.js` — вся игровая FSM и broadcast
 - `server/bot.js` — AI, настроения, `BotDriver`, `generateBotLoadout`
+- `scripts/admin.js` — CLI администратора БД (подарочные коды, unlock'и)
 - `public/js/ui.js` — рендер (lobby, игра, loadout, picker, finished-modal)
+- `public/js/i18n.js` — RU/IT-словарь и `t()`/`applyI18n()`; `public/js/i18n-catalog.js` — итальянские названия костей и блях
+- `public/js/auth.js` — auth-модалка, аватар, профиль (3 плитки статов), подарки, gift-reveal
+- `public/styles/auth.css` — стили auth/profile/gift (отдельно от `main.css`)
 - `public/js/badges.js` — UI блях; `public/js/infocard.js` — карточка «что это за кость»
 - `public/js/color.js` — конвертация hex→HSL, градиент для грани кости
 - `public/index.html` — вся DOM-разметка в одном файле

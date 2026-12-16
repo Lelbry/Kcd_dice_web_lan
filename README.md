@@ -2,9 +2,16 @@
 
 Веб-реализация игры в кости из Kingdom Come: Deliverance II. Два игрока, онлайн через лобби-коды или по локальной сети (Radmin VPN), игра в браузере без установки.
 
-![version](https://img.shields.io/badge/version-2.13.0-brightgreen)
+![version](https://img.shields.io/badge/version-2.14.0-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
-![node](https://img.shields.io/badge/node-%E2%89%A520-green)
+![node](https://img.shields.io/badge/node-%E2%89%A522-green)
+
+## Что нового в v2.14.0 — Аккаунты, подарки и Кость дона Грацимилле
+
+- **Аккаунты и профиль** — регистрация и вход по логину/паролю, HTTP-only cookie-сессия, круглый аватар в шапке, компактный профиль с редактируемым именем и мини-статистикой (PvP, боты, рейтинг Elo). История партий и рейтинг хранятся в SQLite
+- **Подарочные коды** — введите код в профиле или откройте ссылку `?gift=CODE`: сундук открывается с конфетти и показывает подарок; код можно активировать сразу после входа или регистрации
+- **Кость благородного дона Грацимилле (`italia_sunny_edition`)** — подарочная кость: косметическая, честная, алый цвет с золотой лентой и вздыбленным конём; открывается подарком и доступна в любом режиме (до 6 штук)
+- **Синхронизация** — выбранные кости, бляха, имя и цвет сохраняются в профиле и применяются на всех устройствах
 
 ## Что нового в v2.13.0 — Бляхи всех уровней, «Готов» в лобби
 
@@ -77,7 +84,7 @@
 
 ### Требования
 
-- **Node.js 20+**
+- **Node.js 22.13+**
 - Доменное имя с настроенным DNS (или IP)
 - Обратный прокси (nginx / Cloudflare Tunnel) для HTTPS и WSS
 
@@ -140,7 +147,7 @@ server {
 
 ### Что нужно установить
 
-**Node.js 20+** — скачайте LTS-версию с [nodejs.org](https://nodejs.org/en/download).
+**Node.js 22.13+** — скачайте LTS-версию с [nodejs.org](https://nodejs.org/en/download).
 
 ### Запуск
 
@@ -203,7 +210,7 @@ npm start
 
 ## Технологии
 
-- **Сервер:** Node.js 20+, Express, `ws` (нативный WebSocket)
+- **Сервер:** Node.js 22.13+, Express, `ws` (нативный WebSocket), встроенный `node:sqlite`
 - **Клиент:** vanilla HTML / CSS / ES-модули, без бандлера и фреймворков
 - **Тесты:** встроенный `node:test` (`npm test`) + Playwright для UI smoke (`npm run test:e2e`)
 - **Авторитативный сервер:** клиент шлёт только намерения, сервер бросает кубики через `crypto.randomInt` и валидирует все ходы
@@ -212,7 +219,8 @@ npm start
 
 ```
 server/
-  index.js          # Express static + WebSocket + lobby routing
+  index.js          # Express static + REST /api/* + WebSocket + lobby routing
+  db.js             # SQLite: пользователи, сессии, unlocks, подарки, матчи
   lobby.js          # LobbyManager: создание/поиск комнат по коду
   room.js           # GameRoom: FSM ходов, broadcast
   bot.js            # AI-противник с настроениями
@@ -223,14 +231,15 @@ server/
     validate.js     # canHold, canBank, checkWin, isFarkle
 public/
   index.html        # lobby-select + lobby-waiting + игровой экран + модалки
-  styles/           # main.css (layout) + dice.css (грани + tumble)
+  styles/           # main.css (layout) + dice.css (грани) + auth.css (профиль/подарки)
   js/
     main.js         # bootstrap, lobby flow, hotkeys
+    auth.js         # вход/регистрация, аватар, профиль, подарки
     glyphs.js       # SVG-символы для граней тематических костей
     badges.js       # UI блях: выбор, панель, кнопка, вкладка помощи
     infocard.js     # карточка «что это за кость / бляха»
     net.js          # WebSocket + reconnect backoff
-    state.js        # snapshot store + selection
+    state.js        # snapshot store + selection + user/unlocks
     ui.js           # рендер DOM по снапшоту
     engine/         # зеркало серверного движка (preview-скор)
 tests/
@@ -239,6 +248,7 @@ tests/
   weights.test.js   # распределение граней каждой кости
   balance.test.js   # симуляции партий loadout vs loadout
   badges.test.js    # движок блях + партии бот-vs-бот
+  auth-db.test.js   # SQLite, сессии, подарки, Elo, REST API
   e2e/smoke.spec.js # Playwright: лобби → бот → pie loadout → победа
 ```
 
@@ -247,7 +257,7 @@ tests/
 Подробные материалы по проекту — в папке [`docs/`](docs/):
 
 - [Разработка](docs/DEVELOPMENT.md) — архитектура, протокол, движок, тесты.
-- [Справочник по костям](docs/DICE_REFERENCE.md) — все 40 костей: веса, цвета, символы, lore.
+- [Справочник по костям](docs/DICE_REFERENCE.md) — все 40 костей KCD2 + подарочные `italia_sunny_edition` и `italia_tricolore`: веса, цвета, символы, lore.
 - [Справочник по бляхам](docs/BADGE_REFERENCE.md) — реализованные бляхи, баланс, полный список KCD2 и план.
 
 ## Лицензия

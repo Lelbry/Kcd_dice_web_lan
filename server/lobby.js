@@ -26,8 +26,11 @@ function generateCode() {
 }
 
 export class LobbyManager {
-  constructor() {
+  constructor(options = {}) {
     this.lobbies = new Map();
+    this.onMatchFinished = typeof options === 'function'
+      ? options
+      : (options && typeof options.onMatchFinished === 'function' ? options.onMatchFinished : null);
   }
 
   create() {
@@ -39,7 +42,7 @@ export class LobbyManager {
     } while (this.lobbies.has(code) && attempts < 100);
     if (this.lobbies.has(code)) return null;
 
-    const room = new GameRoom();
+    const room = new GameRoom({ onMatchFinished: this.onMatchFinished });
     const botDriver = new BotDriver(room, botTiming());
     room.setStateChangedHandler(() => botDriver.tick());
 

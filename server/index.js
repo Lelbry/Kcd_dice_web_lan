@@ -7,6 +7,8 @@ import { parseArgs } from 'node:util';
 import { LobbyManager } from './lobby.js';
 import { gzipStatic } from './gzip-static.js';
 import { parseMessage, validateHello, ServerMsg, ClientMsg } from './protocol.js';
+import { createDb } from './db.js';
+import { createAuthRouter, resolveUserFromCookieHeader } from './auth.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, '..', 'public');
@@ -20,7 +22,10 @@ const { values: args } = parseArgs({
 const PORT = Number(args.port);
 const HOST = args.host;
 
+const db = createDb();
 const app = express();
+app.use(express.json({ limit: '16kb' }));
+app.use('/api', createAuthRouter(db));
 // Nested ES modules are imported without ?v=, so browsers and Cloudflare must revalidate
 // code on every load; otherwise a stale module breaks the whole import graph after a deploy.
 const REVALIDATE_RE = /\.(?:js|css|html)$/;
@@ -31,21 +36,43 @@ app.use(express.static(publicDir, {
   },
 }));
 app.get('/healthz', (_req, res) => res.json({ ok: true, ts: Date.now() }));
+app.use((err, _req, res, next) => {
+  if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+    return res.status(400).json({ error: 'bad_json' });
+  }
+  return next(err);
+});
 
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
-const lobbyManager = new LobbyManager();
+const lobbyManager = new LobbyManager({
+  onMatchFinished(match) {
+    try {
+      db.recordMatch(match);
+    } catch (err) {
+      console.error('[db] recordMatch failed:', err);
+    }
+  },
+});
 
 const PING_INTERVAL_MS = 30_000;
 const PING_TIMEOUT_MS = 10_000;
 
-wss.on('connection', (socket) => {
+wss.on('connection', (socket, req) => {
   let player = null;
   let lobby = null;
   let alive = true;
   let pingTimer = null;
   let pingTimeoutTimer = null;
+  let wsUser = resolveUserFromCookieHeader(db, req ? req.headers.cookie : null);
+
+  function refreshWsUser() {
+    if (!wsUser) return;
+    const fresh = db.getUserById(wsUser.id);
+    if (fresh) wsUser = fresh;
+    else wsUser = null;
+  }
 
   function send(msg) {
     try { socket.send(JSON.stringify(msg)); } catch {}
@@ -120,7 +147,10 @@ wss.on('connection', (socket) => {
         send({ type: ServerMsg.ERROR, payload: { code: 'bad_hello' } });
         return;
       }
-      const result = lobby.room.addPlayer(v.clientId, v.name, socket, v.color);
+      refreshWsUser();
+      const userId = wsUser ? wsUser.id : null;
+      const unlocks = wsUser && Array.isArray(wsUser.unlocks) ? wsUser.unlocks : [];
+      const result = lobby.room.addPlayer(v.clientId, v.name, socket, v.color, { userId, unlocks });
       if (!result.player) {
         send({ type: ServerMsg.ERROR, payload: { code: result.error || 'cannot_join' } });
         try { socket.close(); } catch {}
@@ -137,6 +167,14 @@ wss.on('connection', (socket) => {
     if (!player || !lobby) {
       send({ type: ServerMsg.ERROR, payload: { code: 'hello_required' } });
       return;
+    }
+
+    if (msg.type === ClientMsg.SET_LOADOUT && wsUser) {
+      refreshWsUser();
+      if (wsUser) {
+        player.userId = wsUser.id;
+        player.unlocks = new Set(Array.isArray(wsUser.unlocks) ? wsUser.unlocks : []);
+      }
     }
 
     lobby.room.handleMessage(player, msg);

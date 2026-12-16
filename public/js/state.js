@@ -1,9 +1,10 @@
-import { DEFAULT_LOADOUT, DICE_TYPES_MAP, validateLoadoutArray } from './engine/dice-types.js';
+import { DEFAULT_LOADOUT, DICE_TYPES_MAP, validateLoadoutArray, sanitizeLoadout } from './engine/dice-types.js';
 import { GAME_MODES, GAME_MODE_IDS, DEFAULT_GAME_MODE } from './engine/rules.js';
 import { DEFAULT_BADGE, isValidBadge } from './engine/badges.js';
 
 const MODE_STORAGE_KEY = 'kcd2_selected_mode';
 const BADGE_STORAGE_KEY = 'kcd2_badge';
+const UNLOCKS_STORAGE_KEY = 'kcd2_unlocks';
 const LEGACY_LOADOUT_KEY = 'kcd2_loadout';
 const loadoutKey = (mode) => `kcd2_loadout_${mode}`;
 const diceKey = (snap) => (snap && snap.turn && snap.turn.diceOnTable ? snap.turn.diceOnTable.join(',') : '');
@@ -17,6 +18,23 @@ function readJson(key) {
   }
 }
 
+function toUnlockSet(list) {
+  const set = new Set();
+  const add = (v) => {
+    if (!v) return;
+    if (typeof v === 'string') set.add(v);
+    else if (Array.isArray(v)) v.forEach(add);
+    else if (typeof v === 'object') {
+      if (typeof v.id === 'string') set.add(v.id);
+      else if (typeof v.diceId === 'string') set.add(v.diceId);
+      else if (typeof v.dieId === 'string') set.add(v.dieId);
+      else if (typeof v.unlockId === 'string') set.add(v.unlockId);
+    }
+  };
+  add(list);
+  return set;
+}
+
 export class Store {
   constructor() {
     this.state = null;
@@ -28,6 +46,10 @@ export class Store {
     this.rolling = false;
     this._rollingStartedAt = 0;
     this.listeners = [];
+    this.user = null;
+    this.unlocks = new Set();
+    this.displayName = null;
+    this.color = null;
     this.loadouts = this._loadLoadouts();
     this._selectedMode = this._loadSelectedMode();
     this.myBadge = this._loadBadge();
@@ -44,6 +66,107 @@ export class Store {
       if (isValidBadge(saved)) return saved;
     } catch {}
     return DEFAULT_BADGE;
+  }
+
+  setAuthUser(user, unlocks) {
+    if (!user) {
+      this.user = null;
+      this.unlocks = new Set();
+      this.displayName = null;
+      this.color = null;
+      try { localStorage.removeItem(UNLOCKS_STORAGE_KEY); } catch {}
+      for (const mode of GAME_MODE_IDS) {
+        const next = sanitizeLoadout(this.loadouts[mode], mode, this.unlocks);
+        this.loadouts[mode] = next;
+        try { localStorage.setItem(loadoutKey(mode), JSON.stringify(next)); } catch {}
+      }
+      this._notify();
+      return;
+    }
+    const rawUnlocks = unlocks !== undefined && unlocks !== null
+      ? unlocks
+      : (user.unlocks !== undefined ? user.unlocks : (user.unlocked !== undefined ? user.unlocked : user.unlockedDice));
+    this.unlocks = toUnlockSet(rawUnlocks);
+    const copy = Object.assign({}, user);
+    if (!copy.unlocks) copy.unlocks = Array.from(this.unlocks);
+    try { localStorage.setItem(UNLOCKS_STORAGE_KEY, JSON.stringify(Array.from(this.unlocks))); } catch {}
+    const display = copy.displayName || copy.display_name || copy.username || '';
+    if (display) {
+      copy.displayName = display;
+      this.displayName = display;
+      try { localStorage.setItem('kcd2_player_name', display); } catch {}
+    } else {
+      this.displayName = null;
+    }
+    if (typeof copy.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(copy.color)) {
+      this.color = copy.color;
+      try { localStorage.setItem('kcd2_player_color', copy.color); } catch {}
+    }
+    if (copy.badge && isValidBadge(copy.badge)) {
+      this.myBadge = copy.badge;
+      try { localStorage.setItem(BADGE_STORAGE_KEY, copy.badge); } catch {}
+    }
+    this.user = copy;
+    let serverLoadouts = copy.loadouts;
+    if (typeof serverLoadouts === 'string') {
+      try { serverLoadouts = JSON.parse(serverLoadouts); } catch { serverLoadouts = null; }
+    }
+    for (const mode of GAME_MODE_IDS) {
+      const arr = serverLoadouts && !Array.isArray(serverLoadouts) ? serverLoadouts[mode] : null;
+      const current = Array.isArray(arr) ? arr : this.loadouts[mode];
+      let next = validateLoadoutArray(current, mode, this.unlocks);
+      if (!next) next = sanitizeLoadout(current, mode, this.unlocks);
+      this.loadouts[mode] = next.slice();
+      try { localStorage.setItem(loadoutKey(mode), JSON.stringify(this.loadouts[mode])); } catch {}
+    }
+    this._notify();
+  }
+
+  setDisplayName(name) {
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (!clean) return false;
+    this.displayName = clean;
+    if (this.user) this.user = Object.assign({}, this.user, { displayName: clean });
+    try { localStorage.setItem('kcd2_player_name', clean); } catch {}
+    this._notify();
+    return true;
+  }
+
+  setColor(color) {
+    if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) return false;
+    this.color = color;
+    if (this.user) this.user = Object.assign({}, this.user, { color: color });
+    try { localStorage.setItem('kcd2_player_color', color); } catch {}
+    this._notify();
+    return true;
+  }
+
+  addUnlocks(ids) {
+    const add = toUnlockSet(ids);
+    let changed = false;
+    add.forEach((id) => {
+      if (!this.unlocks.has(id)) {
+        this.unlocks.add(id);
+        changed = true;
+      }
+    });
+    if (this.user) {
+      this.user = Object.assign({}, this.user, { unlocks: Array.from(this.unlocks) });
+    }
+    if (changed) {
+      try { localStorage.setItem(UNLOCKS_STORAGE_KEY, JSON.stringify(Array.from(this.unlocks))); } catch {}
+      this._notify();
+    }
+    return changed;
+  }
+
+  fillLoadoutWith(dieId, mode = this._selectedMode) {
+    const next = Array(6).fill(dieId);
+    if (!validateLoadoutArray(next, mode, this.unlocks)) return false;
+    this.loadouts[mode] = next;
+    try { localStorage.setItem(loadoutKey(mode), JSON.stringify(next)); } catch {}
+    this._notify();
+    return true;
   }
 
   setBadge(id) {
@@ -189,7 +312,7 @@ export class Store {
     if (slotIdx < 0 || slotIdx >= 6) return false;
     const next = this.getLoadout(mode);
     next[slotIdx] = diceTypeId;
-    if (!validateLoadoutArray(next, mode)) return false;
+    if (!validateLoadoutArray(next, mode, this.unlocks)) return false;
     this.loadouts[mode] = next;
     try { localStorage.setItem(loadoutKey(mode), JSON.stringify(next)); } catch {}
     this._notify();

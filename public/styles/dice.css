@@ -94,8 +94,9 @@
 }
 .die.rolling {
   animation: shake-loop 220ms ease-in-out infinite;
-  opacity: 0.85;
+  opacity: 1;
 }
+.die.disabled.rolling { filter: none; }
 @keyframes shake-loop {
   0%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
   25%      { transform: rotate(-14deg) translateY(-6px) scale(1.02); }
@@ -153,6 +154,14 @@
   height: 100%;
 }
 .die-glyph svg { width: 82%; height: 82%; filter: drop-shadow(0 1px 0 rgba(255,255,255,0.25)); }
+.die-glyph img.glyph-img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 1px 0 rgba(244,198,61,0.35));
+}
 .pip-glyph { width: 16px; height: 16px; align-self: center; justify-self: center; display: flex; }
 .pip-glyph svg { width: 100%; height: 100%; }
 .die.locked .pip-glyph { width: 10px; height: 10px; }
@@ -226,3 +235,98 @@
 /* Opponent's dice and locked dice can be clicked to read about them */
 .die.inspectable { cursor: help; }
 .die.inspectable:hover { filter: brightness(1.05) saturate(0.95); }
+
+/* Italia Sunny Edition — Heraldic Classic: crimson cloth, gold diagonal sash, black rearing stallion */
+.die[data-type="italia_sunny_edition"] {
+  background: linear-gradient(45deg, #9a1717 0%, #b51f1e 33%, #d9a422 33%, #f4c63d 50%, #e0ab24 67%, #b51f1e 67%, #8a1212 100%);
+  border-color: #d8a938;
+  box-shadow:
+    inset 0 -3px 0 rgba(0,0,0,0.25),
+    inset 0 2px 0 rgba(255,255,255,0.22),
+    0 4px 6px rgba(0,0,0,0.45),
+    0 0 12px 2px rgba(216,169,56,0.38),
+    0 0 20px 4px rgba(158,24,24,0.28);
+}
+.die[data-type="italia_sunny_edition"]:hover:not(.disabled):not(.locked) {
+  box-shadow:
+    inset 0 -3px 0 rgba(0,0,0,0.25),
+    inset 0 2px 0 rgba(255,255,255,0.22),
+    0 8px 12px rgba(0,0,0,0.5),
+    0 0 16px 4px rgba(216,169,56,0.55),
+    0 0 24px 6px rgba(158,24,24,0.38);
+}
+.die[data-type="italia_sunny_edition"]:not(.has-glyph)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-image: url('/img/prancing-horse.png?v=2.14.6');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 78% 78%;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: 0;
+}
+.die[data-type="italia_sunny_edition"] .pip {
+  position: relative;
+  z-index: 1;
+  background: radial-gradient(circle at 30% 30%, #fffdf5, #ece2c6);
+  border: 1.5px solid #26120a;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+.die[data-type="italia_sunny_edition"] .die-glyph {
+  position: relative;
+  z-index: 1;
+  color: #16100d;
+  filter: drop-shadow(0 0 2px rgba(244,198,61,0.6));
+}
+.die[data-type="italia_sunny_edition"] .die-glyph svg {
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35));
+}
+
+/* Italia Tricolore — Italian flag green/white/red diagonal, black rearing horse */
+.die[data-type="italia_tricolore"] {
+  background: linear-gradient(45deg, #0d7a36 0%, #159444 33%, #eceae2 33%, #ffffff 50%, #eceae2 67%, #c21f28 67%, #96141a 100%);
+  border-color: #d8a938;
+  box-shadow:
+    inset 0 -3px 0 rgba(0,0,0,0.24),
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    0 4px 6px rgba(0,0,0,0.45),
+    0 0 12px 2px rgba(216,169,56,0.35);
+}
+.die[data-type="italia_tricolore"]:hover:not(.disabled):not(.locked) {
+  box-shadow:
+    inset 0 -3px 0 rgba(0,0,0,0.24),
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    0 8px 10px rgba(0,0,0,0.55),
+    0 0 16px 4px rgba(216,169,56,0.5);
+}
+.die[data-type="italia_tricolore"]:not(.has-glyph)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-image: url('/img/prancing-horse.png?v=2.14.6');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 78% 78%;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+.die[data-type="italia_tricolore"] .pip {
+  position: relative;
+  z-index: 1;
+  background: radial-gradient(circle at 30% 30%, #fffdf7, #e6dec8);
+  border: 2px solid #1c130e;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.55);
+}
+.die[data-type="italia_tricolore"] .die-glyph {
+  position: relative;
+  z-index: 1;
+}

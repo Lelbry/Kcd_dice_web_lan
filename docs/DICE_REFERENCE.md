@@ -84,8 +84,19 @@ Format: `id | Name | weights [1,2,3,4,5,6] (%) | Notes`.
 | artist_g | Кость художника (зеленая) | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | `[1,1,1,1,1,1]` | `#2fa84a` | — | [+] Equal weights, cosmetic |
 | artist_r | Кость художника (красная) | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | `[1,1,1,1,1,1]` | `#d93535` | — | [+] Equal weights, cosmetic |
 | artist_b | Кость художника (синяя) | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | `[1,1,1,1,1,1]` | `#2a5fd4` | — | [+] Equal weights, cosmetic |
+| italia_sunny_edition | Кость благородного дона Грацимилле | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | `[1,1,1,1,1,1]` | `#b81d24` | 1:prancing_horse | [+] 41-я кость, cosmetic (`special: false`), `unlockable: true` — подарочная, открывается кодом; доступна в любом режиме (до 6 штук) |
+| italia_tricolore | Кость итальянского триколора | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | 16.7 | `[1,1,1,1,1,1]` | `#138a3e` | 1:prancing_horse | [+] 42-я кость, cosmetic (`special: false`), `unlockable: true` — подарочная, открывается кодом; доступна в любом режиме (до 6 штук) |
 
-Все 40 костей из справочника реализованы.
+Все 40 костей KCD2 из справочника реализованы, плюс две подарочные кости:
+41-я `italia_sunny_edition` («Кость благородного дона Грацимилле») и 42-я
+`italia_tricolore` («Кость итальянского триколора»). Обе косметические
+(`special: false`, равные веса), но помечены `unlockable: true`: без
+активированного подарочного кода скрыты в пикере и отклоняются валидацией
+loadout'а. Оформление `italia_sunny_edition` — Variant A, «Heraldic Classic»: алое сукно
+с золотой диагональной лентой, чёрный вздыбленный конь на грани 1 и водяной
+знак-конь на гранях 2–6 (`public/styles/dice.css`). Оформление
+`italia_tricolore` — зелёно-бело-красный диагональный триколор итальянского
+флага с тем же чёрным конём.
 
 ## Сверка с inara.cz (v2.10.0)
 
@@ -127,6 +138,7 @@ Add an entry to `DICE_TYPES` in both:
   weights: [w1, w2, w3, w4, w5, w6],  // relative weights for faces 1-6
   color: '#RRGGBB',           // unique saturated hex color
   special: true,              // false for cosmetic-only
+  unlockable: false,          // true = requires unlock (gift) id, e.g. italia_sunny_edition
   faceGlyphs: { 1: 'tooth' }, // optional: face -> glyph name from public/js/glyphs.js
 },
 ```
@@ -135,6 +147,10 @@ Keep both files identical. Colors should be bold and distinct from existing dice
 Max 3 special dice per player loadout (`MAX_SPECIAL_DICE = 3`), каждая шулерская
 кость — не больше 1 штуки (`MAX_SAME_SPECIAL = 1`). Косметические кости
 (`special: false`) не ограничены и доступны в любом режиме, включая classic.
+Кость с `unlockable: true` дополнительно требует наличие id в множестве
+unlock'ов игрока (`validateLoadoutArray(loadout, mode, unlockedIds)` и
+`sanitizeLoadout(..., unlockedIds)`); сейчас так устроены подарочные
+`italia_sunny_edition` и `italia_tricolore`.
 
 ## Описания (lore) из игры
 
@@ -172,6 +188,8 @@ Max 3 special dice per player loadout (`MAX_SPECIAL_DICE = 3`), каждая ш�
 | artist_g | (Упоминается в комментариях, весы не указаны) |
 | artist_r | (Упоминается в комментариях, весы не указаны) |
 | artist_b | (Упоминается в комментариях, весы не указаны) |
+| italia_sunny_edition | Особая подарочная кость в цветах алой попоны со вздыбленным чёрным конём — благодарность друзьям из Италии. Честная кость, доступная в любом режиме. |
+| italia_tricolore | Особая подарочная кость в цветах итальянского флага со вздыбленным чёрным конём — благодарность друзьям из Италии. Честная кость, доступная в любом режиме. |
 
 ## Чит-коды KCD2
 

@@ -5,6 +5,8 @@ import { openBadgePicker, activationState, renderBadgeHelp } from './badges.js';
 import { BADGES_MAP } from './engine/badges.js';
 import { hideInfoCard } from './infocard.js';
 import { MusicPlayer } from './music.js';
+import { initAuth } from './auth.js';
+import { applyI18n, onLangChange, setLang, t } from './i18n.js';
 
 function getClientId() {
   let id = localStorage.getItem('kcd2_client_id');
@@ -26,7 +28,7 @@ function getDiceBrightness() {
 
 const store = new Store();
 const clientId = getClientId();
-const name = getName();
+let name = getName();
 
 let lobbyCode = null;
 let lobbyJoined = false;
@@ -65,7 +67,7 @@ const net = new Net(wsUrl, {
   onError: (err) => {
     console.warn('server error:', err);
     if (err && err.code === 'room_full') {
-      showLobbyError('Комната заполнена.');
+      showLobbyError(t('lobby.error.room_full'));
     } else if (err && err.code === 'lobby_not_found') {
       lobbyCode = null;
       lobbyJoined = false;
@@ -75,9 +77,9 @@ const net = new Net(wsUrl, {
       url.searchParams.delete('lobby');
       history.replaceState(null, '', url.toString());
       showLobbySelect();
-      showLobbyError('Лобби не найдено. Создайте новое или введите другой код.');
+      showLobbyError(t('lobby.error.not_found'));
     } else if (err && err.code === 'invalid_lobby_code') {
-      showLobbyError('Неверный код лобби.');
+      showLobbyError(t('lobby.error.invalid_code'));
     }
   },
   onLobbyInfo: (payload) => {
@@ -87,11 +89,33 @@ const net = new Net(wsUrl, {
     url.searchParams.set('lobby', payload.code);
     history.replaceState(null, '', url.toString());
     showLobbyWaiting(payload.code);
-    net.send({ type: 'hello', payload: { name, clientId } });
+    const helloName = store.displayName || name;
+    name = helloName;
+    const helloPayload = { name: helloName, clientId };
+    const helloColor = store.user && store.user.color;
+    if (typeof helloColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(helloColor)) helloPayload.color = helloColor;
+    net.send({ type: 'hello', payload: helloPayload });
     // The creator brings the mode they played last; whoever joins follows the lobby's settings.
     if (payload.action === 'created') net.send({ type: 'set_settings', payload: { mode: store._selectedMode } });
     sendLoadout();
     net.send({ type: 'set_badge', payload: { badgeId: store.myBadge } });
+  },
+});
+
+const auth = initAuth({
+  store,
+  net,
+  onIdentityChange: () => {
+    const next = store.displayName || (store.user && (store.user.displayName || store.user.username));
+    if (!next) return;
+    name = next;
+    const input = document.getElementById('name-input');
+    if (input && document.activeElement !== input) input.value = next;
+  },
+  onSessionChange: () => {
+    if (!net || !net.ws) return;
+    lobbyJoined = false;
+    net.reconnect();
   },
 });
 
@@ -176,7 +200,7 @@ function handleEvent(ev) {
     return;
   }
   if (ev.type === 'farkle') {
-    setTimeout(() => showOverlay('ЗОНК!', 'farkle', 1400), ROLL_DURATION_MS);
+    setTimeout(() => showOverlay(t('overlay.farkle'), 'farkle', 1400), ROLL_DURATION_MS);
     return;
   }
   if (ev.type === 'hotdice') {
@@ -185,8 +209,13 @@ function handleEvent(ev) {
   }
   if (ev.type === 'won') {
     const winner = store.state && store.state.players.find((p) => p.id === ev.playerId);
-    const txt = winner ? `${winner.name} победил!` : 'Победа!';
+    const txt = winner ? t('overlay.won', { name: winner.name }) : t('overlay.win.generic');
     showOverlay(txt, 'won', 2500);
+    auth.refreshMe();
+    return;
+  }
+  if (ev.type === 'surrendered') {
+    auth.refreshMe();
     return;
   }
   if (ev.type === 'select_preview') {
@@ -198,22 +227,32 @@ function handleEvent(ev) {
   }
   if (ev.type === 'badge_activated') {
     const badge = BADGES_MAP[ev.badgeId];
-    showOverlay((badge && badge.flash) || 'Бляха!', 'badge', 1300);
+    const flashKey = 'badge.flash.' + ev.badgeId;
+    const flash = t(flashKey);
+    showOverlay(flash !== flashKey ? flash : ((badge && badge.flash) || t('overlay.badge.generic')), 'badge', 1300);
     store.flashBadge(ev.playerId, ev.diceIndex);
     if (ev.badgeId === 'resurrection') triggerRollAnimation();
     return;
   }
   if (ev.type === 'badge_blocked') {
-    showOverlay('Бляха защиты!', 'badge-blocked', 1500);
+    showOverlay(t('overlay.badge_blocked'), 'badge-blocked', 1500);
     store.flashBadge(ev.byPlayerId);
     return;
   }
   if (ev.type === 'reconnected') {
-    showOverlay('Переподключено', 'info', 1000);
+    showOverlay(t('overlay.reconnected'), 'info', 1000);
   }
 }
 
 store.subscribe(() => render(store, lobbyCode));
+
+onLangChange(() => {
+  applyI18n();
+  const helpBadges = document.getElementById('help-badges');
+  if (helpBadges) renderBadgeHelp(helpBadges);
+  if (auth && auth.refreshLanguage) auth.refreshLanguage();
+  render(store, lobbyCode);
+});
 
 function sendLoadout() {
   const mode = store._selectedMode;
@@ -399,7 +438,7 @@ function bindUI() {
       const sel = store.getSelectionArray();
       if (sel.length) net.send({ type: 'score_and_bank', payload: { selection: sel } });
     } else if (a === 'surrender') {
-      if (confirm('Вы уверены, что хотите сдаться?')) {
+      if (confirm(t('confirm.surrender'))) {
         net.send({ type: 'surrender' });
       }
     } else if (a === 'badge') {
@@ -440,10 +479,19 @@ function bindUI() {
     if (e.target === badgeModal) badgeModal.hidden = true;
   });
 
+  const langButtons = document.querySelectorAll('#lang-switch .lang-btn');
+  langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lang = btn.getAttribute('data-lang');
+      if (lang) setLang(lang);
+    });
+  });
+
   const logToggle = document.getElementById('log-toggle');
   if (logToggle) {
     logToggle.addEventListener('click', () => {
-      document.getElementById('log-panel').classList.toggle('collapsed');
+      const panel = document.getElementById('log-panel');
+      if (panel) panel.classList.toggle('collapsed');
       render(store, lobbyCode);
     });
   }
@@ -505,7 +553,8 @@ function bindUI() {
     prevBtn.addEventListener('click', () => {
       music.prevTrack();
       const name = music.getCurrentTrackName();
-      prevBtn.title = name ? `Предыдущий трек (сейчас: ${name})` : 'Предыдущий трек';
+      const base = t('topbar.prev');
+      prevBtn.title = name ? `${base} (${name})` : base;
     });
   }
 
@@ -514,7 +563,8 @@ function bindUI() {
     skipBtn.addEventListener('click', () => {
       music.skipTrack();
       const name = music.getCurrentTrackName();
-      skipBtn.title = name ? `Пропустить трек (сейчас: ${name})` : 'Пропустить трек';
+      const base = t('topbar.skip');
+      skipBtn.title = name ? `${base} (${name})` : base;
     });
   }
 
@@ -523,10 +573,12 @@ function bindUI() {
   if (nameInput && setNameBtn) {
     nameInput.value = name;
     setNameBtn.addEventListener('click', () => {
-      const newName = (nameInput.value || '').trim().slice(0, 20);
+      const newName = (nameInput.value || '').trim().slice(0, 24);
       if (newName) {
         localStorage.setItem('kcd2_player_name', newName);
-        net.send({ type: 'set_profile', payload: { name: newName } });
+        name = newName;
+        if (store.user && auth.updateDisplayName) auth.updateDisplayName(newName);
+        else net.send({ type: 'set_profile', payload: { name: newName } });
       }
     });
   }
@@ -593,6 +645,7 @@ function toggleHelp(force) {
 
 // --- Init ---
 bindUI();
+applyI18n();
 
 const urlParams = new URLSearchParams(location.search);
 const urlLobby = (urlParams.get('lobby') || '').trim().toUpperCase();
