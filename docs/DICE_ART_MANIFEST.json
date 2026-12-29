@@ -244,9 +244,9 @@
     "kingdom_heaven": {
       "status": "draft",
       "icon": "Die_kcd",
-      "notes": "Голубовато-серая, сильно скруглённая, точки чёрные; на единице, на кремовом фоне, тёмный знак из тонких линий, похожий на вензель. Нужен глиф kingdom_heaven-f1.webp. По иконке 64 px знак точно не разобрать: нужен скриншот из игры.",
-      "background": {"css":"linear-gradient(160deg, #ccc8bb, #7b8997)"},
-      "frame": {"color":"#3e4245","glow":"rgba(204,200,187,0.5)"},
+      "notes": "Тёплая серо-бежевая кость, сильно скруглённая, точки чёрные (цвет снят со скриншота из игры, иконка голубее). На единице тёмный знак: корона, под ней три сросшиеся готические буквы kcd. Нужен глиф kingdom_heaven-f1.webp, образец — materials/reference/kingdom_heaven-f1-game.png.",
+      "background": {"css":"linear-gradient(160deg, #d6ccbe, #a89f93)"},
+      "frame": {"color":"#4a443d","glow":"rgba(214,204,190,0.5)"},
       "pips": {"style":"flat","fill":["#34383c","#15181a"]}
     },
     "devil_head": {
