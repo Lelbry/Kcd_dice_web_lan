@@ -198,22 +198,97 @@ test('badge mode: pick a badge, use it on a die, read about it in help', async (
   expect(errors).toEqual([]);
 });
 
-test('phone layout: badges move into the score table and the action list', async ({ page }) => {
+test('phone layout: badges are coins on the score plaques', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLobbyWithBot(page, 'badge');
   await page.locator('#ready-btn').click();
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#badge-bar')).toBeHidden();
-  const row = page.locator('.score-table .badge-row');
-  await expect(row).toBeVisible();
-  await expect(row.locator('.score-badge')).toHaveCount(2);
-  await expect(page.locator('#actions-panel [data-action="badge"]')).toBeVisible();
+  await expect(page.locator('.plaques .score-badge')).toHaveCount(2);
 
-  await row.locator('.score-badge').last().click();
+  await page.locator('.plaque.theirs .score-badge').click();
   await expect(page.locator('#info-card')).toContainText('Бляха игрока');
+  await expect(page.locator('#info-card .info-use')).toHaveCount(0);
 
   const indicator = await page.locator('#turn-indicator').boundingBox();
   expect(indicator.height).toBeLessThan(60);
+});
+
+test('phone layout: my badge is used from its coin', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLobbyWithBot(page, 'badge');
+  await page.locator('#badge-slot').click();
+  await page.locator('#badge-catalog .badge-card[data-badge="might"]').click();
+  await page.locator('#ready-btn').click();
+  const coin = page.locator('.plaque.mine .score-badge.ready'); // an extra die: only before the first roll
+  await expect(coin).toBeVisible({ timeout: 45_000 });
+  await coin.click();
+  await page.locator('#info-card .info-use').click();
+  await expect(page.locator('#info-card')).toBeHidden();
+  // The bot's own badge may burn the charge, then the turn stays at six dice.
+  const armed = await badgeWorked(page, 'Сила!');
+  await expect(page.locator('.plaque.mine .charge.full')).toHaveCount(0);
+  await expect(page.locator('.plaque.mine .score-badge-flag')).toHaveCount(armed ? 1 : 0);
+  await page.locator('#actions-panel [data-action="roll"]').click();
+  await expect(page.locator('.dice-area .die')).toHaveCount(armed ? 7 : 6);
+});
+
+test('phone layout: the game menu has sound, help and surrender', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 290 });
+  await openLobbyWithBot(page, 'classic');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('.topbar .brand')).toBeHidden();
+  const menu = page.locator('#phone-menu');
+  const open = () => page.locator('#phone-menu-btn').click();
+
+  await open();
+  await menu.locator('[data-action="sound"]').click();
+  await expect(menu).toBeHidden();
+  const panel = page.locator('#sound-panel');
+  await expect(panel.locator('.volume-input')).toBeInViewport();
+  await expect(panel.locator('#panel-skip-btn')).toBeInViewport();
+  await page.locator('.game-table').click();
+  await expect(panel).toBeHidden();
+
+  await open();
+  await menu.locator('[data-action="help"]').click();
+  await expect(page.locator('#help-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await open();
+  await expect(menu.locator('[data-action="surrender"]')).toBeInViewport();
+  await page.mouse.click(600, 200); // a tap past the list only closes the menu
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#finished-modal')).toBeHidden();
+});
+
+test('phone layout: only the table changes when the browser bar hides', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 660 });
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'width', { get: () => 360 });
+    Object.defineProperty(screen, 'height', { get: () => 800 });
+  });
+  await openLobbyWithBot(page, 'classic');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+  const boxes = () => page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+    return {
+      score: [box('.plaques').top, box('.plaques').height],
+      buttons: [window.innerHeight - box('#actions-panel [data-action="roll"]').top, box('#actions-panel [data-action="roll"]').height],
+      table: box('.game-table').height,
+    };
+  });
+  await expect(page.locator('[data-action="roll"]')).toBeVisible({ timeout: 60_000 });
+  const before = await boxes();
+  await page.setViewportSize({ width: 360, height: 716 });
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-action="roll"]')).toBeVisible({ timeout: 60_000 });
+  const after = await boxes();
+  expect(after.score).toEqual(before.score);
+  expect(after.buttons).toEqual(before.buttons);
+  expect(after.table).toBe(before.table + 56);
 });
 
 test('phone layout: the speaker button opens volume and brightness sliders', async ({ page }) => {
@@ -349,8 +424,8 @@ test('two players: shared settings, both press «Готов», countdown, game s
   await a.evaluate(() => localStorage.clear());
   await a.reload();
   await a.locator('#create-lobby-btn').click();
+  await expect(a.locator('#lobby-code-text')).toHaveText(/^[A-Z2-9]{5}$/);
   const code = (await a.locator('#lobby-code-text').textContent()).trim();
-  expect(code).toMatch(/^[A-Z2-9]{5}$/);
   await b.goto(`/?lobby=${code}`);
   await expect(b.locator('#lobby-players .lobby-player:not(.waiting)')).toHaveCount(2);
 

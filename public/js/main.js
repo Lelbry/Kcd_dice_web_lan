@@ -248,6 +248,23 @@ store.subscribe(() => render(store, lobbyCode));
 
 // Rotation or a new window width: move the dice once the size settles, not on every pixel.
 const RELAYOUT_DELAY_MS = 150;
+// phone.css sizes the score and the buttons by the phone itself, not by the window: the window changes
+// height when the browser's bar hides, and the buttons must not. On a computer the window is the "phone".
+function markPhoneSize() {
+  let a = Math.min(screen.width, screen.height);
+  let b = Math.max(screen.width, screen.height);
+  if (a > 600) {
+    a = Math.min(window.innerWidth, window.innerHeight + 70);
+    b = Math.max(window.innerWidth, window.innerHeight + 70);
+  }
+  const sideways = window.matchMedia('(orientation: landscape)').matches;
+  const root = document.documentElement.classList;
+  root.toggle('phone-short', sideways ? a <= 340 : b <= 700);
+  root.toggle('phone-tall', sideways && a >= 400);
+}
+markPhoneSize();
+window.addEventListener('resize', markPhoneSize);
+
 let relayoutTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(relayoutTimer);
@@ -307,6 +324,7 @@ function useBadge() {
   net.send({ type: 'activate_badge', payload: {} });
 }
 
+store.onUseBadge = useBadge;
 store.onBadgeTarget = (diceIndex) => {
   const act = store.state && activationState(store.state, store);
   if (act && act.needsDice) {
@@ -432,8 +450,8 @@ function bindUI() {
     }
   });
 
-  const actionsPanel = document.getElementById('actions-panel');
-  actionsPanel.addEventListener('click', (e) => {
+  const phoneMenu = document.getElementById('phone-menu');
+  const onAction = (e) => {
     const btn = e.target.closest('[data-action]');
     if (!btn || btn.disabled) return;
     const a = btn.dataset.action;
@@ -455,7 +473,17 @@ function bindUI() {
       toggleHelp(true);
     } else if (a === 'new-game') {
       net.send({ type: 'new_game' });
+    } else if (a === 'sound') {
+      document.getElementById('sound-panel').hidden = false;
     }
+  };
+  document.getElementById('actions-panel').addEventListener('click', onAction);
+
+  // Phones: the menu with what is not needed on every turn. A tap anywhere closes it.
+  document.getElementById('phone-menu-btn').addEventListener('click', () => { phoneMenu.hidden = false; });
+  phoneMenu.addEventListener('click', (e) => {
+    phoneMenu.hidden = true;
+    onAction(e);
   });
 
   document.getElementById('badge-slot').addEventListener('click', () => {
@@ -537,7 +565,7 @@ function bindUI() {
   if (panelMuteBtn) panelMuteBtn.addEventListener('click', toggleMute);
   if (soundPanel) {
     document.addEventListener('click', (e) => {
-      if (soundPanel.hidden || e.target.closest('#sound-panel, #mute-btn')) return;
+      if (soundPanel.hidden || e.target.closest('#sound-panel, #mute-btn, #phone-menu')) return;
       soundPanel.hidden = true;
     });
     document.addEventListener('keydown', (e) => {
@@ -566,6 +594,10 @@ function bindUI() {
       skipBtn.title = name ? `${base} (${name})` : base;
     });
   }
+
+  // Phones in a game: the top bar is hidden, its track buttons are repeated in the sound panel.
+  document.getElementById('panel-prev-btn').addEventListener('click', () => prevBtn.click());
+  document.getElementById('panel-skip-btn').addEventListener('click', () => skipBtn.click());
 
   const setNameBtn = document.getElementById('set-name-btn');
   const nameInput = document.getElementById('name-input');
@@ -623,6 +655,7 @@ function bindUI() {
       toggleHelp();
     } else if (e.code === 'Escape') {
       toggleHelp(false);
+      document.getElementById('phone-menu').hidden = true;
       const pm = document.getElementById('dice-picker-modal');
       if (pm) pm.hidden = true;
       document.getElementById('badge-picker-modal').hidden = true;

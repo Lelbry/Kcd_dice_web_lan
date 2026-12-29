@@ -199,6 +199,9 @@ export function render(store, lobbyCode) {
   const lobbyWaiting = document.getElementById('lobby-waiting');
   const game = document.getElementById('game');
   const finishedModal = document.getElementById('finished-modal');
+  const inGame = !!state && state.phase !== 'lobby';
+  document.getElementById('app').classList.toggle('in-game', inGame); // phone.css hides the top bar
+  if (!inGame || state.phase === 'finished') document.getElementById('phone-menu').hidden = true;
 
   if (!state) {
     if (!lobbyCode) lobbySelect.hidden = false;
@@ -516,7 +519,7 @@ function renderGame(state, store) {
   renderLog(state);
 }
 
-// The same phones as in main.css: no keyboard there, so no hints about keys.
+// The same phones as in phone.css: no keyboard there, so no hints about keys.
 const phoneScreen = window.matchMedia('(max-width: 600px), (max-height: 500px) and (orientation: landscape)');
 
 function renderTurnIndicator(state, store) {
@@ -548,12 +551,24 @@ function renderTurnIndicator(state, store) {
   }
   if (isMine) {
     const hint = state.turn && state.turn.awaitingFirstRoll && !phoneScreen.matches ? t('turn.hint.space') : '';
-    textEl.textContent = `${t('turn.your_move')}${modeTag}${hint}`;
+    setTurnText(textEl, t('turn.your_move'), modeTag + hint);
   } else {
     const oppName = nameOf(state, state.currentPlayerId);
     const hint = state.turn && state.turn.diceOnTable && state.turn.diceOnTable.length && !phoneScreen.matches ? t('turn.hint.inspect') : '';
-    textEl.textContent = `${t('turn.opponent_move', { name: oppName })}${modeTag}${hint}`;
+    setTurnText(textEl, t('turn.opponent_move', { name: oppName }), modeTag + hint);
   }
+}
+
+// The game mode and the hints are a separate span: phones have no room for them.
+function setTurnText(el, text, extra) {
+  const line = document.createElement('span');
+  line.textContent = text;
+  const span = document.createElement('span');
+  span.className = 'mode-tag';
+  span.textContent = extra;
+  line.appendChild(span);
+  el.innerHTML = '';
+  el.appendChild(line);
 }
 
 function badgeTargetHint(state, store) {
@@ -564,8 +579,10 @@ function badgeTargetHint(state, store) {
   if (!badge) return null;
   if (badge.target === 'dice') {
     const max = badgeStats(badge.id, me.badgeTier).rerollMax;
+    if (phoneScreen.matches) return max === 1 ? t('action.badge.phone_one') : t('action.badge.phone_many', { max: max });
     return max === 1 ? t('action.badge.choose_one_die') : t('action.badge.choose_many_dice', { max: max });
   }
+  if (phoneScreen.matches) return t('action.badge.phone_one');
   return t('action.badge.choose_die', { name: localizedBadgeName(badge) });
 }
 
@@ -592,9 +609,6 @@ function renderScorePanel(state, store) {
 
   const table = document.createElement('table');
   table.className = 'score-table';
-  const b1 = scoreBadge(state, store, p1);
-  const b2 = scoreBadge(state, store, p2);
-  if (b1 || b2) table.classList.add('with-badges');
   table.innerHTML = `
     <thead>
       <tr>
@@ -621,15 +635,39 @@ function renderScorePanel(state, store) {
       </tr>
     </tbody>
   `;
-  if (b1 || b2) {
-    const row = document.createElement('tr');
-    row.className = 'badge-row';
-    row.innerHTML = `<td class="p1"></td><td class="mid label">${escapeHtml(t('score.badge'))}</td><td class="p2"></td>`;
-    if (b1) row.children[0].appendChild(b1);
-    if (b2) row.children[2].appendChild(b2);
-    table.tBodies[0].prepend(row);
-  }
   panel.appendChild(table);
+  renderPhoneScore(panel, state, store, { me: selectionScore, opp: oppSelScore }, offlineMark);
+}
+
+// Phones: my plaque and the other player's with the goal between them, then the points of this turn.
+function renderPhoneScore(panel, state, store, picked, offlineMark) {
+  const me = state.players.find((p) => p.id === store.myPlayerId) || state.players[0];
+  const opp = state.players.find((p) => p !== me);
+  const isMine = state.currentPlayerId === me.id;
+
+  const plaque = (p, mine) => {
+    const el = document.createElement('div');
+    el.className = `plaque ${mine ? 'mine' : 'theirs'}${state.currentPlayerId === p.id ? ' current' : ''}`;
+    const name = mine ? t('score.me') : localizedBotName(p.name);
+    el.innerHTML = `<span class="plaque-text"><span class="plaque-name">${escapeHtml(name)}${offlineMark(p)}</span>`
+      + `<b class="plaque-total">${p.totalScore}</b></span>`;
+    const badge = scoreBadge(state, store, p);
+    if (badge) el.appendChild(badge);
+    return el;
+  };
+  const row = document.createElement('div');
+  row.className = 'plaques phone-only';
+  const goal = document.createElement('div');
+  goal.className = 'plaques-goal';
+  goal.innerHTML = `<span>${escapeHtml(t('score.goal'))}</span><b>${state.targetScore}</b>`;
+  row.append(plaque(me, true), goal, plaque(opp, false));
+
+  const sums = document.createElement('div');
+  sums.className = `turn-sums phone-only${isMine ? '' : ' theirs'}`;
+  const round = (state.turn && state.turn.roundScore) || 0;
+  sums.innerHTML = `<span><i>${escapeHtml(t('score.round'))}</i><b>${round}</b></span>`
+    + `<span><i>${escapeHtml(t('score.selected'))}</i><b>${isMine ? picked.me : picked.opp}</b></span>`;
+  panel.append(row, sums);
 }
 
 // Short name for the tag under a selected die: "Игральная кость Лю" -> "Лю".
@@ -651,6 +689,18 @@ export function relayoutDice(store) {
   renderDice(store.state, store);
 }
 
+// Phones: the table grows when the browser's bar hides. The dice are laid out for the height with the bar,
+// so they neither grow nor jump when it goes away. A much taller table (split screen closed) starts afresh.
+const BROWSER_BAR_MAX = 120;
+let steady = null;
+function steadyHeight(rect) {
+  if (!phoneScreen.matches || !rect.height) return rect.height;
+  if (!steady || steady.w !== rect.width || rect.height < steady.h || rect.height - steady.h > BROWSER_BAR_MAX) {
+    steady = { w: rect.width, h: rect.height };
+  }
+  return steady.h;
+}
+
 function renderDice(state, store) {
   const area = document.getElementById('dice-area');
   area.innerHTML = '';
@@ -658,11 +708,12 @@ function renderDice(state, store) {
   const dice = turn.diceOnTable || [];
   const isMine = store.isMyTurn();
   const blocked = turn.isFarkle || turn.awaitingFirstRoll;
+  area.parentElement.classList.toggle('farkle', !!turn.isFarkle && !store.rolling);
 
   if (turn.awaitingFirstRoll) {
     const hint = document.createElement('div');
     hint.className = 'turn-hint';
-    if (isMine) hint.textContent = t(phoneScreen.matches ? 'turn.first.mine_phone' : 'turn.first.mine');
+    if (isMine) hint.textContent = t('turn.first.mine');
     else hint.textContent = t('turn.first.opp', { name: nameOf(state, state.currentPlayerId) });
     area.appendChild(hint);
     return;
@@ -674,7 +725,7 @@ function renderDice(state, store) {
 
   const areaRect = area.getBoundingClientRect();
   const areaW = areaRect.width || 300;
-  const areaH = areaRect.height || 200;
+  const areaH = steadyHeight(areaRect) || 200;
   const size = tableDiceSize(areaW, areaH, dice.length);
   const dieSize = size.die;
   area.style.setProperty('--die-size', `${dieSize}px`); // dice.css scales the pips and the padding with it
@@ -876,6 +927,7 @@ function renderActions(state, store) {
   // Во время тряски (2с) и farkle-показа кнопки нельзя жать
   const blocked = turn.isFarkle || store.rolling;
 
+  panel.classList.toggle('theirs', !isMine);
   rollBtn.disabled = !(isMine && turn.awaitingFirstRoll && !blocked);
   sndRoll.disabled = !(isMine && !turn.awaitingFirstRoll && hasValidSelection && !blocked);
   sndBank.disabled = !(isMine && !turn.awaitingFirstRoll && hasValidSelection && !blocked && (turn.roundScore + selScore) > 0);

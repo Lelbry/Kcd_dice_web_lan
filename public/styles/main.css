@@ -1300,7 +1300,6 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 .badges-reveal-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 
 /* Badges inside the score table and as an action button: the phone layout. */
-.score-table .badge-row { display: none; }
 .score-badge {
   display: inline-flex;
   align-items: center;
@@ -1315,12 +1314,6 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 .action-btn.badge-action .label { display: inline-flex; align-items: center; gap: 8px; }
 .action-btn.badge-action .badge-medallion { width: 22px; height: 22px; }
 .action-btn.badge-action.urgent { border-color: var(--gold); animation: badge-urgent 900ms ease-in-out infinite; }
-
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .badge-bar { display: none !important; }
-  .score-table .badge-row { display: table-row; }
-  .action-btn.badge-action:not([hidden]) { display: flex; }
-}
 
 /* Help tabs */
 .help-tabs {
@@ -1468,11 +1461,11 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
   .no-flex-gap .game-table > *:not(:last-child) { margin-bottom: 8px; }
 }
 
-/* Icons and the second line of the action buttons are for phones only */
+/* Icons and short titles of the action buttons are for phones only (phone.css) */
 .act-icon, .act-title { display: none; }
 
 /* --- Compact game screen ----------------------------------------------
-   Phones and low windows. Everything is on screen without scrolling: the score and the buttons take a
+   Low windows, and the base that phone.css builds on. Everything is on screen without scrolling: the score and the buttons take a
    fixed height, the table gets the rest and ui.js fits the dice to it. Keep this block after
    .no-flex-gap: it resets some of its margins. */
 @media (max-width: 600px), (max-height: 760px) {
@@ -1501,167 +1494,18 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
   .actions-panel [data-action="roll"] { grid-column: span 12; }
 }
 
-/* Phones, upright or sideways */
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .action-btn .hotkey { display: none; }
-  .no-flex-gap .actions-panel .action-btn > *:not(:last-child) { margin-right: 0; }
-  /* One line at any name length, or the table and the dice jump when the turn passes. A long hint of a
-     badge hangs over the table instead of pushing it down. */
-  .turn-indicator { height: 26px; padding: 0 8px; letter-spacing: 0.5px; }
-  .turn-indicator .turn-label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .turn-indicator.targeting .turn-label {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 4;
-    padding: 4px 8px;
-    white-space: normal;
-    text-align: center;
-    background: #4a3818;
-    border-bottom: 2px solid var(--gold);
-  }
-  .actions-panel { max-width: none; }
-  .locked-tray.empty { visibility: hidden; } /* keeps its place */
-
-  /* Two main buttons that never move: throwing is the gold one with a die on it ("Roll", then "Score
-     and roll again"), ending the turn is next to it, greyed out until there is something to bank. */
-  .actions-panel [data-action="roll"] { grid-column: span 6; }
-  .actions-panel [data-action="score-and-bank"][hidden] { display: flex; }
-  .actions-panel .action-btn { justify-content: center; border-radius: 10px; }
-  .actions-panel .action-btn .label { flex: 0 1 auto; text-align: center; }
-  .actions-panel [data-action="roll"],
-  .actions-panel [data-action="score-and-roll"],
-  .actions-panel [data-action="score-and-bank"] { min-height: 54px; gap: 8px; padding: 4px 8px; }
-  .no-flex-gap .actions-panel .act-icon { margin-right: 8px !important; }
-  .actions-panel [data-action="roll"] .act-icon,
-  .actions-panel [data-action="score-and-roll"] .act-icon,
-  .actions-panel [data-action="score-and-bank"] .act-icon { display: block; flex: none; width: 26px; height: 26px; }
-  .act-icon svg { display: block; width: 100%; height: 100%; }
-  .actions-panel [data-action="score-and-roll"] .label,
-  .actions-panel [data-action="score-and-bank"] .label { display: none; }
-  .act-title { display: block; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: left; }
-  .actions-panel [data-action="roll"] .label { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-  .actions-panel [data-action="roll"]:not(:disabled),
-  .actions-panel [data-action="score-and-roll"]:not(:disabled) {
-    background: linear-gradient(180deg, #ecca78, #b98d38);
-    border-color: #f3dc9f;
-    color: #2a1a0c;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-  }
-  .actions-panel [data-action="score-and-bank"]:not(:disabled) { background: #3a2814; border-color: var(--gold); color: #f1dca0; }
-  .actions-panel [data-action="roll"]:disabled,
-  .actions-panel [data-action="score-and-roll"]:disabled,
-  .actions-panel [data-action="score-and-bank"]:disabled { background: rgba(0,0,0,0.3); opacity: 0.55; }
-  /* The rest stays quiet */
-  .actions-panel [data-action="help"],
-  .actions-panel [data-action="surrender"] { background: transparent; border-color: rgba(255,255,255,0.12); color: var(--cream-dim); font-size: 13px; }
-  .actions-panel [data-action="surrender"] { color: #e08a7a; }
-  .actions-panel .badge-action:not([hidden]) ~ .action-btn { grid-column: span 3; padding: 4px; }
-  .actions-panel .badge-action { padding: 2px 6px; }
-  .actions-panel .badge-action .label { min-width: 0; justify-content: center; font-size: 12px; line-height: 1.1; }
-  .actions-panel .badge-action .label > span:last-child { min-width: 0; }
-  .locked-tray { min-height: 44px; max-width: 100%; padding: 3px 8px; gap: 5px; }
-  .no-flex-gap .locked-tray > *:not(:last-child) { margin-right: 5px; }
-  .locked-tray .die.locked { width: 34px; height: 34px; flex: none; }
-  .locked-tray .tray-label { font-size: 11px; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .score-table .total-row td { font-size: 22px; line-height: 1.1; }
-  .score-badge .badge-medallion { width: 24px; height: 24px; }
-  .score-table { table-layout: fixed; }
-  .score-table th { letter-spacing: 0.5px; padding: 1px 4px 2px; word-break: break-word; }
-  .score-table th.mid { width: 26%; }
-}
-@media (max-width: 600px) {
-  .bottom-bar { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-left: 12px; padding-right: 12px; }
-  .score-table { max-width: none; }
-}
-
 /* The narrowest phones: the title gives way, the buttons in the top bar stay whole */
 @media (max-width: 359px) {
   .topbar { padding: 6px 8px; }
   .brand { min-width: 0; font-size: 15px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .music-controls { margin-left: 4px; margin-right: 4px; gap: 4px; }
   .no-flex-gap .music-controls > *:not(:last-child) { margin-right: 4px; }
-  .actions-panel [data-action="roll"],
-  .actions-panel [data-action="score-and-roll"],
-  .actions-panel [data-action="score-and-bank"] { gap: 5px; padding: 4px 5px; }
-  .no-flex-gap .actions-panel .act-icon { margin-right: 5px !important; }
-  .actions-panel [data-action="roll"] .act-icon,
-  .actions-panel [data-action="score-and-roll"] .act-icon,
-  .actions-panel [data-action="score-and-bank"] .act-icon { width: 20px; height: 20px; }
-  .actions-panel [data-action="roll"] .label { font-size: 14px; }
-  .act-title { font-size: 13px; }
 }
 
-/* A phone held sideways: the score is one strip on top, the buttons are a column under the right thumb */
+/* A phone held sideways: a thin top bar. The game screen of phones is in phone.css. */
 @media (max-height: 500px) and (orientation: landscape) {
   .topbar { padding: 2px 12px; }
   .topbar button:not(.lang-btn):not(.auth-avatar-btn) { height: 30px; padding-top: 0; padding-bottom: 0; }
   .topbar input[type="range"] { width: 70px; }
   .topbar .brand .subtle { display: none; }
-  .turn-indicator { height: 20px; font-size: 11px; }
-  #game:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr) 216px;
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  #game > .turn-indicator { grid-column: 1 / -1; }
-  #game > .bottom-bar { display: contents; }
-  #game > .game-table { grid-row: 3; grid-column: 1; padding: 4px 8px; gap: 4px; }
-  .no-flex-gap .game-table > *:not(:last-child) { margin-bottom: 4px; }
-  .locked-tray { min-height: 38px; padding: 1px 8px; }
-
-  .score-panel { grid-row: 2; grid-column: 1 / -1; padding: 3px 12px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.06); }
-  .score-table {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 40px auto 40px auto minmax(0, 1fr) 98px;
-    grid-template-rows: 18px 18px;
-    align-items: center;
-    max-width: none;
-  }
-  .score-table thead, .score-table tbody, .score-table tr,
-  .score-table .badge-row { display: contents; }
-  .score-table th, .score-table td { padding: 0 5px; line-height: 18px; white-space: nowrap; }
-  .score-table th { max-width: 100%; border: 0; font-size: 11px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
-  .score-table th.p1, .score-table .badge-row .p1 { grid-column: 1; justify-self: end; }
-  .score-table th.p2, .score-table .badge-row .p2 { grid-column: 7; justify-self: start; }
-  .score-table th.p1, .score-table th.p2 { grid-row: 1 / 3; }
-  .score-table.with-badges th.p1, .score-table.with-badges th.p2 { grid-row: 1; }
-  .score-table .badge-row td { grid-row: 2; }
-  .score-table .badge-row .mid { display: none; }
-  .score-table .badge-medallion { width: 18px; height: 18px; }
-  .score-table .total-row .p1 { grid-row: 1 / 3; grid-column: 2; }
-  .score-table .total-row .p2 { grid-row: 1 / 3; grid-column: 6; }
-  .score-table .total-row td { font-size: 24px; line-height: 36px; }
-  .score-table .round-row td { grid-row: 1; }
-  .score-table .picked-row td { grid-row: 2; }
-  .score-table .round-row .p1, .score-table .picked-row .p1 { grid-column: 3; }
-  .score-table .round-row .mid, .score-table .picked-row .mid { grid-column: 4; }
-  .score-table .round-row .p2, .score-table .picked-row .p2 { grid-column: 5; }
-  .score-table th.mid { grid-row: 1; grid-column: 8; width: auto; }
-  .score-table .total-row .mid { grid-row: 2; grid-column: 8; font-size: 16px; line-height: 18px; }
-
-  .actions-panel {
-    grid-row: 3;
-    grid-column: 2;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 32px;
-    align-content: stretch;
-    gap: 6px;
-    padding: 6px 10px 6px 0;
-  }
-  .actions-panel [data-action="roll"],
-  .actions-panel [data-action="score-and-roll"],
-  .actions-panel [data-action="score-and-bank"] { grid-column: span 12; min-height: 0; }
-  .actions-panel [data-action="roll"],
-  .actions-panel [data-action="score-and-roll"],
-  .actions-panel [data-action="score-and-bank"] { justify-content: flex-start; padding-left: 16px; gap: 12px; }
-  .actions-panel .badge-action,
-  .actions-panel [data-action="help"],
-  .actions-panel [data-action="surrender"] { min-height: 0; font-size: 12px; }
-  .actions-panel .badge-action { padding: 0 3px; }
-  .actions-panel .badge-action .label { font-size: 11px; }
-  .actions-panel .badge-action .badge-medallion { display: none; } /* it is in the score strip */
-  /* Next to a badge there is room for the icons only */
-  .actions-panel .badge-action:not([hidden]) { grid-column: span 6; }
-  .actions-panel .badge-action:not([hidden]) ~ .action-btn .label { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
-  .actions-panel .badge-action:not([hidden]) ~ .action-btn .act-icon { display: block; width: 18px; height: 18px; margin: 0 !important; font-size: 16px; font-weight: 700; line-height: 18px; }
 }

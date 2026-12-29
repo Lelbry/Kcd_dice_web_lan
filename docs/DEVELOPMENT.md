@@ -40,6 +40,7 @@ public/
   styles/
     main.css        layout
     dice.css        грани, pips, tumble-анимация, общие правила арта (.has-art)
+    phone.css       экран игры на телефоне (только телефоны, после main.css)
     auth.css        auth-модалка, профиль, подарки, gift-reveal (Chrome 74 safe)
   js/
     main.js         bootstrap, lobby flow, hotkeys, auth session sync, lang switch
@@ -402,7 +403,7 @@ CLI администратора для работы с той же SQLite-БД:
   `p0`, `p1`, … по позиции в массиве.
 - **Cache-bust.** Любое изменение в `public/js` или `public/styles` требует
   бампа `?v=` во всех `<link>/<script>` в `public/index.html` (`main.css`,
-  `dice.css`, `auth.css`, `main.js`). Текущая версия — `?v=2.14.11`.
+  `dice.css`, `auth.css`, `phone.css`, `main.js`). Текущая версия — `?v=2.14.11`.
 - **i18n.** Новые строки в `public/index.html` получают `data-i18n*`, новые
   ключи добавляются в оба словаря `public/js/i18n.js`; новые кости/бляхи —
   ещё и в `public/js/i18n-catalog.js`. `i18n.js`/`i18n-catalog.js` должны быть
