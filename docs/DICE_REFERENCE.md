@@ -17,7 +17,8 @@ Format: `id | Name | weights [1,2,3,4,5,6] (%) | Notes`.
 отличаться от таблиц-источников на доли процента). Веса сверены с таблицей
 [inara.cz](https://inara.cz/kingdom-come-2/items-dice/) (актуальные пост-патч значения);
 для `st_stefan` и костей художника данных нет — приняты равные веса. Колонка Glyphs — грани,
-на которых вместо точек рисуется SVG-символ из `public/js/glyphs.js`.
+на которых вместо точек рисуется SVG-символ из `public/js/glyphs.js`. Колонки Color и Glyphs описывают
+старый вид: у костей со статусом `ready` в `docs/DICE_ART_MANIFEST.json` внешний вид берётся оттуда.
 
 ### Weighted
 
@@ -94,7 +95,7 @@ Format: `id | Name | weights [1,2,3,4,5,6] (%) | Notes`.
 активированного подарочного кода скрыты в пикере и отклоняются валидацией
 loadout'а. Оформление `italia_sunny_edition` — Variant A, «Heraldic Classic»: алое сукно
 с золотой диагональной лентой, чёрный вздыбленный конь на грани 1 и водяной
-знак-конь на гранях 2–6 (`public/styles/dice.css`). Оформление
+знак-конь на гранях 2–6 (`docs/DICE_ART_MANIFEST.json`). Оформление
 `italia_tricolore` — зелёно-бело-красный диагональный триколор итальянского
 флага с тем же чёрным конём.
 
@@ -142,6 +143,8 @@ Add an entry to `DICE_TYPES` in both:
   faceGlyphs: { 1: 'tooth' }, // optional: face -> glyph name from public/js/glyphs.js
 },
 ```
+
+Внешний вид (текстуры, глифы, точки, рамка) задаётся отдельно — см. `docs/DICE_ART.md`.
 
 Keep both files identical. Colors should be bold and distinct from existing dice.
 Max 3 special dice per player loadout (`MAX_SPECIAL_DICE = 3`), каждая шулерская

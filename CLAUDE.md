@@ -22,7 +22,7 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   отступ в блоке `.no-flex-gap` в конце `main.css` (класс ставит скрипт в `index.html`).
   Проверяет `tests/compat.test.js`
 - `npm start` — поднимает сервер на `0.0.0.0:8080` (переопределить: `npm start -- --port 3000`)
-- `npm test` — `node:test` по `tests/{scoring,validate,bot,color,weights,balance,badges,compat,music,scatter,gzip,lobby,auth-db}.test.js`
+- `npm test` — `node:test` по `tests/{scoring,validate,bot,color,weights,balance,badges,compat,music,scatter,gzip,lobby,auth-db,dice-art}.test.js`
 - `npm run test:e2e` — Playwright UI smoke (`tests/e2e/`), сам поднимает сервер на :8091
 - Дополнительные ручные скрипты: `tests/ws-smoke.mjs`, `tests/bot-smoke.mjs`, `tests/rng-audit.mjs`, `scripts/simulate.js`
 - Dev-сервер в этой сессии запускать через `preview_start { name: "kcd2-dice" }`, если
@@ -143,6 +143,15 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   Цвет должен быть насыщенным и уникальным. См. раздел «Как добавить новую
   кость» в `docs/DICE_REFERENCE.md`.
 - Веса — относительные целые. `rollWeighted` суммирует и бросает `Math.random()`.
+- **Внешний вид костей** — `docs/DICE_ART_MANIFEST.json` + спрайты 160×160 в
+  `public/img/dice/` (их готовит второй агент, Antigravity). `npm run dice-art`
+  проверяет манифест и собирает `public/js/dice-art.js` (руками не править),
+  `npm run dice-gallery` — локальная галерея с черновиками на :8092. Правила для
+  отдельной кости в `dice.css` не добавлять, всё через переменные `.has-art`.
+  Формат — `docs/DICE_ART.md`. Кости из KCD2 рисуем похожими на игровые иконки;
+  обе итальянские — подарок, их вид не менять. Сравнение с игрой: `npm run dice-compare`
+  сохраняет PNG и HTML в `materials/` (в `.gitignore`: там иконки из игры); снимки прошлых
+  версий дизайна лежат там же в папках с датой, их не перезаписывать.
 - **Сеты** (`DICE_SETS` в `dice-types.js`): если все кости сета катятся в одном
   броске, у них веса сета (Лю+Ци+Фер → шестёрка 37.5%). Веса броска всегда брать
   через `rollWeightsFor(typeIds)` — так делают `room.js` и `scripts/sim-core.js`.
@@ -190,7 +199,7 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
 
 При изменении любого CSS/JS в `public/` менять `?v=X.Y.Z` во всех ссылках
 `public/index.html` одновременно (`main.css`, `dice.css`, `auth.css`, `main.js`).
-Иначе у пользователей будет старый кэш. Сейчас стоит `?v=2.14.6`. Вложенные модули
+Иначе у пользователей будет старый кэш. Сейчас стоит `?v=2.14.8`. Вложенные модули
 (`ui.js`, `engine/*.js`, …) без версии — сервер отдаёт `.js/.css/.html` с
 `Cache-Control: no-cache`, браузер и Cloudflare перепроверяют их по ETag.
 После деплоя, меняющего экспорты модулей, один раз сделать Purge Cache в Cloudflare. Для крупных релизов

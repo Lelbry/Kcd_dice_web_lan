@@ -33,6 +33,8 @@ app.use(gzipStatic(publicDir));
 app.use(express.static(publicDir, {
   setHeaders(res, filePath) {
     if (REVALIDATE_RE.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    // dice-art.js links sprites with ?v=<content hash>, so a given URL never changes.
+    else if (/[\\/]img[\\/]dice[\\/]/.test(filePath) && res.req.query.v) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   },
 }));
 app.get('/healthz', (_req, res) => res.json({ ok: true, ts: Date.now() }));
