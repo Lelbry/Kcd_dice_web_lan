@@ -3,6 +3,7 @@ import { TRIPLE_BASE, multiplierForCount, GAME_MODES, DEFAULT_GAME_MODE } from '
 import { computeDieGradient, adjustLightness, hexToHsl } from './color.js';
 import { DICE_TYPES, DICE_TYPES_MAP, MAX_SPECIAL_DICE, MAX_SAME_SPECIAL, modeAllowsSpecialDice } from './engine/dice-types.js';
 import { PIP_GLYPHS, FACE_GLYPHS } from './glyphs.js';
+import { DICE_ART } from './dice-art.js';
 import { scoreWithBadge, badgeStats, BADGES_MAP } from './engine/badges.js';
 import { renderBadgeLobby, renderBadgeBar, renderBadgeAction, renderBadgesReveal, badgeHistoryText, scoreBadge } from './badges.js';
 import { toggleInfoCard } from './infocard.js';
@@ -72,9 +73,14 @@ function getBrightness() {
   return Number.isFinite(v) ? v : 50;
 }
 
-function applyDieColor(el, baseHex, isSpecial = false) {
+export function applyDieColor(el, baseHex, isSpecial = false) {
   const color = baseHex || DEFAULT_DICE_COLOR;
-  const { top, bot } = computeDieGradient(color, getBrightness());
+  const brightness = getBrightness();
+  const { top, bot } = computeDieGradient(color, brightness);
+  // Drawn dice have no gradient to recolor, so the slider lays a white or black veil over the art.
+  const veil = Math.min(1, Math.abs(brightness - 50) / 50) * 0.35;
+  const tone = brightness < 50 ? 0 : 255;
+  el.style.setProperty('--die-tint', `rgba(${tone},${tone},${tone},${veil.toFixed(3)})`);
   const edge = adjustLightness(color, -28);
   el.style.setProperty('--die-bg-top', top);
   el.style.setProperty('--die-bg-bot', bot);
@@ -97,8 +103,57 @@ const PIP_POSITIONS = {
 };
 
 function previewFace(dt) {
-  const faces = Object.keys(dt.faceGlyphs || {}).map(Number);
+  const art = DICE_ART[dt.id];
+  const faces = Object.keys((art ? art.faces : dt.faceGlyphs) || {}).map(Number);
   return faces.length ? Math.min(...faces) : 3;
+}
+
+const _preloadedArt = new Set();
+
+// A rolling die flips through its faces every few frames; fetch its sprites before they are needed.
+function preloadDiceArt(typeIds) {
+  for (const id of typeIds) {
+    if (!DICE_ART[id] || _preloadedArt.has(id)) continue;
+    _preloadedArt.add(id);
+    for (const src of DICE_ART[id].images) new Image().src = src;
+  }
+}
+
+function appendPips(el, value) {
+  for (const pos of PIP_POSITIONS[value] || []) {
+    const pip = document.createElement('span');
+    pip.className = `pip pip-${pos}`;
+    el.appendChild(pip);
+  }
+}
+
+// Dice from docs/DICE_ART_MANIFEST.json: the look is all CSS variables, a face is a sprite or pips.
+function drawArt(el, value, art) {
+  el.classList.add('has-art', `art-pips-${art.pips}`);
+  if (art.mark) el.classList.add('has-mark');
+  for (const name of Object.keys(art.vars)) el.style.setProperty(name, art.vars[name]);
+  const face = art.faces[value];
+  if (!face) {
+    appendPips(el, value);
+    return;
+  }
+  el.classList.add('has-glyph');
+  const g = document.createElement('span');
+  g.className = 'die-glyph';
+  if (face.halo) g.style.filter = `drop-shadow(0 0 2px ${face.halo})`;
+  const img = document.createElement('img');
+  img.className = 'glyph-img';
+  img.alt = '';
+  img.style.width = img.style.height = `${face.size}%`;
+  // Without its picture the face would be blank and the player could not read the roll.
+  img.onerror = () => {
+    el.classList.remove('has-glyph');
+    el.removeChild(g);
+    appendPips(el, value);
+  };
+  img.src = face.src;
+  g.appendChild(img);
+  el.appendChild(g);
 }
 
 export function dieElement(value, classes = [], typeId = null) {
@@ -106,6 +161,10 @@ export function dieElement(value, classes = [], typeId = null) {
   el.className = ['die', ...classes].join(' ');
   el.dataset.value = String(value);
   if (typeId) el.dataset.type = typeId;
+  if (DICE_ART[typeId]) {
+    drawArt(el, value, DICE_ART[typeId]);
+    return el;
+  }
   const dt = DICE_TYPES_MAP[typeId];
   const glyph = dt && dt.faceGlyphs && dt.faceGlyphs[value];
   if (glyph && FACE_GLYPHS[glyph]) {
@@ -117,10 +176,14 @@ export function dieElement(value, classes = [], typeId = null) {
     return el;
   }
   const pipGlyph = glyph && PIP_GLYPHS[glyph];
+  if (!pipGlyph) {
+    appendPips(el, value);
+    return el;
+  }
   for (const pos of PIP_POSITIONS[value] || []) {
     const pip = document.createElement('span');
-    pip.className = pipGlyph ? `pip-glyph glyph-${glyph} pip-${pos}` : `pip pip-${pos}`;
-    if (pipGlyph) pip.innerHTML = pipGlyph;
+    pip.className = `pip-glyph glyph-${glyph} pip-${pos}`;
+    pip.innerHTML = pipGlyph;
     el.appendChild(pip);
   }
   return el;
@@ -606,6 +669,7 @@ function renderDice(state, store) {
   }
   const scatter = area._scatter;
   const showLabels = isMine && !store.rolling && !blocked && scatter.labelH > 0;
+  preloadDiceArt(diceTypeIds);
 
   for (let i = 0; i < dice.length; i++) {
     const realV = dice[i];

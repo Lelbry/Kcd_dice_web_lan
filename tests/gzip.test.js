@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { gzipStatic } from '../server/gzip-static.js';
 
-const PUBLIC = new URL('../public/', import.meta.url).pathname;
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 let server;
 let port;
 
@@ -46,7 +47,7 @@ test('JS modules come gzipped, byte-identical after unzip, and much smaller', as
 });
 
 test('every text file in public/ is served gzipped under 16 KB', async () => {
-  for (const path of ['/', '/index.html', '/js/main.js', '/js/badges.js', '/js/engine/dice-types.js', '/styles/main.css', '/styles/dice.css']) {
+  for (const path of ['/', '/index.html', '/js/main.js', '/js/badges.js', '/js/ui.js', '/js/dice-art.js', '/js/engine/dice-types.js', '/styles/main.css', '/styles/dice.css']) {
     const res = await get(`${path}?v=1`, { 'accept-encoding': 'gzip' });
     assert.equal(res.status, 200, path);
     assert.equal(res.headers['content-encoding'], 'gzip', path);

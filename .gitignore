@@ -39,3 +39,6 @@ docs/DEPLOYMENT.docx
 # local database / sqlite files
 data/
 *.db*
+
+# exported pictures for articles and posts: they contain icons from the game
+materials/

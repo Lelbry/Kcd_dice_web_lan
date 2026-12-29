@@ -45,7 +45,7 @@ async function selectScoringDice(page) {
   });
 }
 
-test('pocket game with pie dice renders pie glyphs and plays to a win', async ({ page }) => {
+test('pocket game with a drawn die (pie) shows its art and plays to a win', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -60,8 +60,7 @@ test('pocket game with pie dice renders pie glyphs and plays to a win', async ({
 
   const pieSlots = page.locator('#loadout-slots .die[data-type="pie"]');
   await expect(pieSlots).toHaveCount(1);
-  await expect(pieSlots.first().locator('svg').first()).toBeVisible();
-  await expect(pieSlots.first().locator('.pip')).toHaveCount(0);
+  await expect(pieSlots.first()).toHaveClass(/has-art/);
 
   await page.locator('#ready-btn').click();
   await expect(page.locator('#game')).toBeVisible();
@@ -76,8 +75,9 @@ test('pocket game with pie dice renders pie glyphs and plays to a win', async ({
     const pieOnTable = page.locator('#dice-area .die[data-type="pie"]');
     if (!sawPieOnTable && (await pieOnTable.count()) > 0) {
       const first = pieOnTable.first();
-      await expect(first.locator('.pip-glyph svg').first()).toBeAttached();
-      expect(await first.locator('.pip').count()).toBe(0);
+      await expect(first).toHaveClass(/has-art/);
+      // Every face must be readable: pips or a picture, never blank.
+      expect(await first.locator('.pip, .die-glyph').count()).toBeGreaterThan(0);
       sawPieOnTable = true;
     }
 

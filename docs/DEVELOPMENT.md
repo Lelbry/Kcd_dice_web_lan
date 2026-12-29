@@ -39,7 +39,7 @@ public/
   index.html        вся разметка (lobby-select, lobby-waiting, игра, модалки)
   styles/
     main.css        layout
-    dice.css        грани, pips, tumble-анимация, italia_sunny_edition
+    dice.css        грани, pips, tumble-анимация, общие правила арта (.has-art)
     auth.css        auth-модалка, профиль, подарки, gift-reveal (Chrome 74 safe)
   js/
     main.js         bootstrap, lobby flow, hotkeys, auth session sync, lang switch
@@ -51,7 +51,8 @@ public/
     ui.js           рендер DOM по snapshot, picker unlockable-костей
     badges.js       UI блях: выбор, панель, кнопка, вкладка помощи
     infocard.js     всплывающая карточка «что это за кость / бляха»
-    glyphs.js       SVG-символы граней (включая prancing_horse)
+    glyphs.js       SVG-символы граней для костей без арта
+    dice-art.js     арт костей, собирается из docs/DICE_ART_MANIFEST.json (см. DICE_ART.md)
     color.js        hex→HSL + вычисление градиента грани
     music.js        фоновый плеер (треки, next/prev, volume)
     engine/         зеркало серверного движка (preview-скор)
@@ -401,7 +402,7 @@ CLI администратора для работы с той же SQLite-БД:
   `p0`, `p1`, … по позиции в массиве.
 - **Cache-bust.** Любое изменение в `public/js` или `public/styles` требует
   бампа `?v=` во всех `<link>/<script>` в `public/index.html` (`main.css`,
-  `dice.css`, `auth.css`, `main.js`). Текущая версия — `?v=2.14.6`.
+  `dice.css`, `auth.css`, `main.js`). Текущая версия — `?v=2.14.8`.
 - **i18n.** Новые строки в `public/index.html` получают `data-i18n*`, новые
   ключи добавляются в оба словаря `public/js/i18n.js`; новые кости/бляхи —
   ещё и в `public/js/i18n-catalog.js`. `i18n.js`/`i18n-catalog.js` должны быть

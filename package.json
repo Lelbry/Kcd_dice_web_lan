@@ -8,8 +8,11 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test tests/scoring.test.js tests/validate.test.js tests/bot.test.js tests/color.test.js tests/weights.test.js tests/balance.test.js tests/badges.test.js tests/compat.test.js tests/music.test.js tests/scatter.test.js tests/gzip.test.js tests/lobby.test.js tests/auth-db.test.js",
-    "test:e2e": "playwright test"
+    "test": "node --test tests/scoring.test.js tests/validate.test.js tests/bot.test.js tests/color.test.js tests/weights.test.js tests/balance.test.js tests/badges.test.js tests/compat.test.js tests/music.test.js tests/scatter.test.js tests/gzip.test.js tests/lobby.test.js tests/auth-db.test.js tests/dice-art.test.js",
+    "test:e2e": "playwright test",
+    "dice-art": "node scripts/build-dice-art.js",
+    "dice-gallery": "node scripts/dice-gallery.js",
+    "dice-compare": "node scripts/export-dice-compare.js"
   },
   "dependencies": {
     "express": "^4.21.0",

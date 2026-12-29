@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Кости — KCD2</title>
-  <link rel="stylesheet" href="/styles/main.css?v=2.14.7" />
-  <link rel="stylesheet" href="/styles/dice.css?v=2.14.7" />
-  <link rel="stylesheet" href="/styles/auth.css?v=2.14.7" />
+  <link rel="stylesheet" href="/styles/main.css?v=2.14.8" />
+  <link rel="stylesheet" href="/styles/dice.css?v=2.14.8" />
+  <link rel="stylesheet" href="/styles/auth.css?v=2.14.8" />
   <script>
     // If the game script fails to start (old browser, stale cache, blocked file), say so on screen:
     // phones have no console to look at.
@@ -69,7 +69,7 @@
         // A failed module import only names main.js. Load every module on its own to find the one that breaks.
         // main.js is fetched but not imported: importing it would start a second copy of the game.
         var MODULES = ['engine/rules', 'engine/scoring', 'engine/validate', 'engine/dice-types', 'engine/badges',
-          'color', 'glyphs', 'i18n', 'i18n-catalog', 'infocard', 'music', 'net', 'scatter', 'state', 'badges', 'ui', 'auth', 'main'];
+          'color', 'dice-art', 'glyphs', 'i18n', 'i18n-catalog', 'infocard', 'music', 'net', 'scatter', 'state', 'badges', 'ui', 'auth', 'main'];
         var dynImport = null;
         try { dynImport = new Function('u', 'return import(u)'); } catch (e) {}
         var found = [];
@@ -463,6 +463,6 @@
     <div id="reconnect-banner" hidden data-i18n="reconnect.banner">Соединение прервано, переподключение…</div>
   </div>
 
-  <script type="module" src="/js/main.js?v=2.14.7"></script>
+  <script type="module" src="/js/main.js?v=2.14.8"></script>
 </body>
 </html>
