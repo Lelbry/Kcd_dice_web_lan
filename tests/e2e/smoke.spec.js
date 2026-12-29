@@ -45,6 +45,15 @@ async function selectScoringDice(page) {
   });
 }
 
+// Call right after using a badge: true if it worked, false if the bot's Бляха защиты burned it.
+// The bot draws a random badge, so both outcomes are valid.
+async function badgeWorked(page, flash) {
+  const burned = 'Бляха защиты!';
+  const overlay = page.locator('#overlay:not([hidden])');
+  await expect(overlay).toHaveText(new RegExp(`^(${flash}|${burned})$`));
+  return (await page.locator('#overlay').textContent()) !== burned;
+}
+
 test('pocket game with a drawn die (pie) shows its art and plays to a win', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -175,13 +184,13 @@ test('badge mode: pick a badge, use it on a die, read about it in help', async (
   const targets = page.locator('#dice-area .die.badge-target');
   await expect(targets.first()).toBeVisible();
   await expect(page.locator('.badge-target-hint')).toBeVisible();
+  const idx = await targets.first().getAttribute('data-idx');
   await targets.first().click();
+  const worked = await badgeWorked(page, 'Превращение!');
 
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(0);
   await expect(page.locator('#dice-area .die.badge-target')).toHaveCount(0);
-  await page.locator('#log-toggle').click();
-  // The bot draws a random badge: its Бляха защиты may burn the transmutation, which is also a valid outcome.
-  await expect(page.locator('#log-panel')).toContainText(/Бляха превращения — кость|Бляха превращения сгорела/);
+  if (worked) await expect(page.locator(`#dice-area .die[data-idx="${idx}"]`)).toHaveAttribute('data-value', '5');
 
   await page.keyboard.press('KeyT');
   await page.locator('[data-help-tab="badges"]').click();
@@ -189,22 +198,103 @@ test('badge mode: pick a badge, use it on a die, read about it in help', async (
   expect(errors).toEqual([]);
 });
 
-test('phone layout: badges move into the score table and the action list', async ({ page }) => {
+test('phone layout: badges are coins on the score plaques', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLobbyWithBot(page, 'badge');
   await page.locator('#ready-btn').click();
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('#badge-bar')).toBeHidden();
-  const row = page.locator('.score-table .badge-row');
-  await expect(row).toBeVisible();
-  await expect(row.locator('.score-badge')).toHaveCount(2);
-  await expect(page.locator('#actions-panel [data-action="badge"]')).toBeVisible();
+  await expect(page.locator('.plaques .score-badge')).toHaveCount(2);
 
-  await row.locator('.score-badge').last().click();
+  await page.locator('.plaque.theirs .score-badge').click();
   await expect(page.locator('#info-card')).toContainText('Бляха игрока');
+  await expect(page.locator('#info-card .info-use')).toHaveCount(0);
 
   const indicator = await page.locator('#turn-indicator').boundingBox();
   expect(indicator.height).toBeLessThan(60);
+});
+
+test('phone layout: my badge is used from its coin', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLobbyWithBot(page, 'badge');
+  await page.locator('#badge-slot').click();
+  await page.locator('#badge-catalog .badge-card[data-badge="might"]').click();
+  await page.locator('#ready-btn').click();
+  const coin = page.locator('.plaque.mine .score-badge.ready'); // an extra die: only before the first roll
+  await expect(coin).toBeVisible({ timeout: 45_000 });
+  await coin.click();
+  await page.locator('#info-card .info-use').click();
+  await expect(page.locator('#info-card')).toBeHidden();
+  // The bot's own badge may burn the charge, then the turn stays at six dice.
+  const armed = await badgeWorked(page, 'Сила!');
+  await expect(page.locator('.plaque.mine .charge.full')).toHaveCount(0);
+  await expect(page.locator('.plaque.mine .score-badge-flag')).toHaveCount(armed ? 1 : 0);
+  await page.locator('#actions-panel [data-action="roll"]').click();
+  await expect(page.locator('.dice-area .die')).toHaveCount(armed ? 7 : 6);
+});
+
+test('phone layout: the game menu has sound, help and surrender', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 290 });
+  await openLobbyWithBot(page, 'classic');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('.topbar .brand')).toBeHidden();
+  // The dice put aside are a row above the table's dice, sideways too.
+  const tray = await page.locator('#locked-tray').boundingBox();
+  const area = await page.locator('#dice-area').boundingBox();
+  expect(tray.y + tray.height).toBeLessThanOrEqual(area.y + 1);
+  expect(tray.width).toBeGreaterThan(area.width - 10);
+
+  const menu = page.locator('#phone-menu');
+  const open = () => page.locator('#phone-menu-btn').click();
+
+  await open();
+  await menu.locator('[data-action="sound"]').click();
+  await expect(menu).toBeHidden();
+  const panel = page.locator('#sound-panel');
+  await expect(panel.locator('.volume-input')).toBeInViewport();
+  await expect(panel.locator('#panel-skip-btn')).toBeInViewport();
+  await page.locator('.game-table').click();
+  await expect(panel).toBeHidden();
+
+  await open();
+  await menu.locator('[data-action="help"]').click();
+  await expect(page.locator('#help-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await open();
+  await expect(menu.locator('[data-action="surrender"]')).toBeInViewport();
+  await page.mouse.click(600, 200); // a tap past the list only closes the menu
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#finished-modal')).toBeHidden();
+});
+
+test('phone layout: only the table changes when the browser bar hides', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 660 });
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'width', { get: () => 360 });
+    Object.defineProperty(screen, 'height', { get: () => 800 });
+  });
+  await openLobbyWithBot(page, 'classic');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+  const boxes = () => page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+    return {
+      score: [box('.plaques').top, box('.plaques').height],
+      buttons: [window.innerHeight - box('#actions-panel [data-action="roll"]').top, box('#actions-panel [data-action="roll"]').height],
+      table: box('.game-table').height,
+    };
+  });
+  await expect(page.locator('[data-action="roll"]')).toBeVisible({ timeout: 60_000 });
+  const before = await boxes();
+  await page.setViewportSize({ width: 360, height: 716 });
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-action="roll"]')).toBeVisible({ timeout: 60_000 });
+  const after = await boxes();
+  expect(after.score).toEqual(before.score);
+  expect(after.buttons).toEqual(before.buttons);
+  expect(after.table).toBe(before.table + 56);
 });
 
 test('phone layout: the speaker button opens volume and brightness sliders', async ({ page }) => {
@@ -340,8 +430,8 @@ test('two players: shared settings, both press «Готов», countdown, game s
   await a.evaluate(() => localStorage.clear());
   await a.reload();
   await a.locator('#create-lobby-btn').click();
+  await expect(a.locator('#lobby-code-text')).toHaveText(/^[A-Z2-9]{5}$/);
   const code = (await a.locator('#lobby-code-text').textContent()).trim();
-  expect(code).toMatch(/^[A-Z2-9]{5}$/);
   await b.goto(`/?lobby=${code}`);
   await expect(b.locator('#lobby-players .lobby-player:not(.waiting)')).toHaveCount(2);
 
@@ -407,10 +497,9 @@ test('badge tiers: gold lobby shows gold badges, Fortune rerolls the dice you pi
   await expect(page.locator('#dice-area .die.badge-picked')).toHaveCount(2);
   await expect(useBtn).toHaveText('Перебросить (2)');
   await useBtn.click();
+  await badgeWorked(page, 'Фортуна!');
   await expect(page.locator('#dice-area .die.badge-target')).toHaveCount(0);
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(1);
-  await page.locator('#log-toggle').click();
-  await expect(page.locator('#log-panel')).toContainText(/Бляха фортуны — переброс \[\d, \d\] → \[\d, \d\]|Бляха фортуны сгорела/);
   expect(errors).toEqual([]);
 });
 
@@ -421,18 +510,94 @@ test('Might: armed before the roll, the turn is played with seven dice', async (
   await page.locator('#badge-slot').click();
   await page.locator('#badge-catalog .badge-card[data-badge="might"]').click();
   await page.locator('#ready-btn').click();
+  // Before the first render «Бросить» is enabled in the markup, even if the bot goes first.
+  await expect(page.locator('#badge-bar')).toBeVisible();
   const roll = page.locator('#actions-panel [data-action="roll"]');
   await expect(roll).toBeEnabled({ timeout: 45000 });
   const useBtn = page.locator('.badge-chip.mine .badge-activate');
   await expect(useBtn).toBeEnabled();
   await useBtn.click();
-  // The bot may carry Бляха защиты and burn the charge; then the turn stays at six dice.
-  const burned = page.locator('#log-panel');
+  // If the bot's Бляха защиты burned the charge, the turn stays at six dice.
+  const armed = await badgeWorked(page, 'Сила!');
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(0);
-  const armed = await page.locator('.badge-chip.mine .badge-chip-flag.hot').count();
   await roll.click();
   await expect(page.locator('#dice-area .die')).toHaveCount(armed ? 7 : 6, { timeout: 5000 });
   if (armed) await expect(page.locator('.badge-chip.mine')).toContainText('+1 кость в этом ходу');
-  else await expect(burned).toContainText('Бляха силы сгорела');
   expect(errors).toEqual([]);
+});
+
+// Every die on the table with its box relative to the table, plus what is selected and labelled.
+async function tableLayout(page) {
+  return page.evaluate(() => {
+    const area = document.getElementById('dice-area').getBoundingClientRect();
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      // Rotation grows the bounding box, so compare centres and the untilted size.
+      const cx = (r.left + r.right) / 2 - area.left;
+      const cy = (r.top + r.bottom) / 2 - area.top;
+      return { l: cx - el.offsetWidth / 2, r: cx + el.offsetWidth / 2, t: cy - el.offsetHeight / 2, b: cy + el.offsetHeight / 2 };
+    };
+    const inside = (b) => b.l >= -1 && b.t >= -1 && b.r <= area.width + 1 && b.b <= area.height + 1;
+    const dice = [...document.querySelectorAll('#dice-area .die')];
+    const labels = [...document.querySelectorAll('#dice-area .die-label')];
+    return {
+      width: Math.round(area.width),
+      values: dice.map((d) => d.dataset.value).join(','),
+      selected: dice.filter((d) => d.classList.contains('selected')).map((d) => d.dataset.idx).join(','),
+      labels: labels.map((l) => l.textContent),
+      rolling: dice.some((d) => d.classList.contains('rolling')),
+      outside: dice.concat(labels).filter((el) => !inside(box(el))).length,
+      positions: dice.map((d) => `${d.style.left};${d.style.top}`).join('|'),
+    };
+  });
+}
+
+test('resizing the window keeps the dice on the table, with their selection and labels', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1211, height: 800 });
+  await openLobbyWithBot(page, 'pocket');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+
+  // Wait for my own roll with something to select (the bot may start, a roll may be a farkle).
+  await expect(async () => {
+    const roll = page.locator('#actions-panel [data-action="roll"]');
+    if (await roll.isEnabled()) await roll.click();
+    expect(await selectScoringDice(page)).toBeGreaterThan(0);
+  }).toPass({ timeout: 90_000, intervals: [500] });
+
+  const before = await tableLayout(page);
+  expect(before.outside).toBe(0);
+  expect(before.labels.length).toBeGreaterThan(0);
+
+  for (const [width, height] of [[375, 812], [812, 375], [1211, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await tableLayout(page)).outside, { message: `dice off the table at ${width}x${height}`, timeout: 3000 }).toBe(0);
+    await page.waitForTimeout(400);
+    const after = await tableLayout(page);
+    expect(after.outside).toBe(0);
+    expect(after.values).toBe(before.values);
+    expect(after.selected).toBe(before.selected);
+    expect(after.rolling).toBe(false);
+    if (width !== 812) expect(after.labels).toEqual(before.labels);
+  }
+
+  // The phone's address bar hides and the table grows a little: dice that still fit stay put.
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.waitForTimeout(400);
+  const barShown = await tableLayout(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(400);
+  expect((await tableLayout(page)).positions).toBe(barShown.positions);
+
+  // Resize in the middle of the roll animation: it runs on, then the dice land on the new table.
+  await page.setViewportSize({ width: 1211, height: 800 });
+  await page.waitForTimeout(400);
+  await page.locator('#actions-panel [data-action="score-and-roll"]').click();
+  await expect(page.locator('#dice-area .die.rolling').first()).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(500);
+  expect((await tableLayout(page)).rolling).toBe(true);
+  await expect.poll(async () => (await tableLayout(page)).rolling, { timeout: 5000 }).toBe(false);
+  expect((await tableLayout(page)).outside).toBe(0);
 });

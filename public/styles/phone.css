@@ -1,0 +1,411 @@
+/* The game on a phone, "tavern sign" look. Loaded after main.css and only for phones: bigger screens
+   keep the layout of main.css. Same media query as PHONE_QUERY in ui.js.
+
+   Nothing scrolls. The score and the buttons have heights that depend on the phone (.phone-short and
+   .phone-tall, set on <html> by main.js from the screen, not from the window) and on the width. When the
+   browser's bar hides or comes back only the table changes, so nothing jumps under the finger.
+
+   No flex `gap` here, only margins and grid gaps: Chrome 74 has no flex gap. */
+
+.phone-only { display: none !important; }
+#app:not(.in-game) .sound-panel-tracks { display: none; }
+.sound-panel-tracks { justify-content: space-around; }
+.sound-panel-tracks > *:first-child { width: auto; margin: 0; }
+.sound-panel-tracks .icon { padding: 8px 18px; }
+.info-use { display: block; width: 100%; min-height: 44px; margin-top: 10px; font-size: 16px; }
+
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .phone-only:not([hidden]) { display: block !important; }
+
+  /* A fixed box is always as tall as the visible part of the page, with the address bar or without it. */
+  #app { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+
+  /* A window never leaves the screen: it scrolls inside, and «Новая игра» stays in sight */
+  .modal .modal-inner { box-sizing: border-box; max-height: calc(100% - 16px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #new-game-btn { position: sticky; bottom: 0; width: 100%; min-height: 44px; box-shadow: 0 0 0 6px var(--wood-bg-2); }
+
+  /* In a game the top bar makes room for the table. Only the sound panel stays, the menu opens it. */
+  #app.in-game .topbar { height: 0; min-height: 0; padding: 0; border: 0; }
+  #app.in-game .topbar > *:not(.sound-panel) { display: none; }
+  #app.in-game .sound-panel { top: 48px; left: 10px; right: auto; margin: 0; border-color: #8f6a26; border-radius: 12px; }
+
+  #game {
+    --serif: "Noto Serif", Cambria, "Palatino Linotype", Georgia, serif;
+    --gold-hi: #f3dc9f;
+    --gold-lo: #8f6a26;
+    --foe: #e39a83;
+    --star: 190px;
+    --side-pad: 10px;
+    /* Seams of the planks, then the grain. The middle of a plank runs through the centre. */
+    --planks: linear-gradient(rgba(20,10,4,0.75) 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 3px, transparent 3px)
+      50% calc(50% - 1px) / 100% 120px,
+      #4d3019 url("/img/table-wood.webp") 50% calc(50% + 60px);
+    --plank-gold: linear-gradient(180deg, #f3d88f, #d9b059 48%, #b58735);
+  }
+  .phone-short #game { --star: 150px; }
+
+  #game:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40px 62px minmax(0, 1fr) 34px 112px;
+    grid-template-areas: "top" "score" "table" "sums" "acts";
+    grid-gap: 8px;
+    padding: 4px var(--side-pad) 10px;
+    background: linear-gradient(rgba(16,8,3,0.72), rgba(16,8,3,0.72)), var(--planks);
+  }
+  #game > .bottom-bar, #game .score-panel { display: contents; }
+  #game .score-table, #game .badge-bar, #game .hotkey, #game .turn-hint, #game .mode-tag { display: none !important; }
+
+  /* --- Whose turn it is, and the menu --- */
+  #game > .turn-indicator {
+    grid-area: top;
+    height: auto;
+    min-width: 0;
+    padding: 0 44px;
+    border: 0;
+    background: none;
+    animation: none;
+    color: var(--gold-hi);
+    font: 700 16px/1.2 var(--serif);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  #game > .turn-indicator.theirs { color: var(--foe); }
+  #game > .turn-indicator .turn-label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #game > .turn-indicator .turn-label::before { width: 8px; height: 8px; margin-right: 7px; background: #8fd07a; box-shadow: 0 0 8px #8fd07a; vertical-align: 1px; }
+  #game > .turn-indicator.theirs .turn-label::before { background: #d8604c; box-shadow: 0 0 8px #d8604c; }
+  /* While a badge waits for dice this row says what to tap: two lines fit without moving anything. */
+  #game > .turn-indicator.targeting .turn-label { font-size: 13px; white-space: normal; text-align: center; }
+  #game > .turn-indicator.targeting .turn-label::before { display: none; }
+
+  .phone-menu-btn {
+    grid-area: top;
+    justify-self: start;
+    align-self: center;
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border: 0;
+    background: none;
+    color: var(--cream-dim);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phone-menu-btn svg, .phone-menu svg { display: block; width: 100%; height: 100%; }
+  .phone-menu { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: rgba(8,4,1,0.62); }
+  .phone-menu-list {
+    position: absolute;
+    top: 46px;
+    left: 10px;
+    width: 220px;
+    padding: 6px;
+    border: 1px solid var(--gold-lo);
+    border-radius: 12px;
+    background: #2b1a0d;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.7);
+  }
+  .phone-menu-list button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--cream);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .phone-menu-list button:active { background: rgba(217,179,90,0.14); }
+  .phone-menu-list .menu-icon { flex: none; width: 22px; height: 22px; margin-right: 12px; color: var(--gold); }
+  .phone-menu-list .menu-danger, .phone-menu-list .menu-danger .menu-icon { color: #e98f7c; }
+
+  /* --- Score: two plaques with the goal between them --- */
+  #game .plaques { grid-area: score; display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-gap: 8px; align-items: stretch; }
+  .plaque {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid #5b4022;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.35);
+    transition: border-color 200ms, box-shadow 200ms;
+  }
+  .plaque.current { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(217,179,90,0.35), inset 0 0 18px rgba(217,179,90,0.16); }
+  .plaque-text { display: block; min-width: 0; text-align: center; }
+  .plaque-name { display: block; font-size: 13px; line-height: 1.2; color: var(--cream-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plaque-total, .plaques-goal b, .turn-sums b { font-family: var(--serif); font-weight: 700; font-variant-numeric: lining-nums; }
+  .plaque-total { display: block; font-size: 23px; line-height: 1.12; color: var(--cream); }
+  .plaque.mine.current .plaque-total { color: #ffe6a4; }
+  .plaque.theirs .plaque-total { color: var(--foe); }
+  .plaques-goal { display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .plaques-goal span { font-size: 12px; color: var(--cream-dim); }
+  .plaques-goal b { font-size: 19px; line-height: 1.2; color: var(--gold); }
+
+  /* The badge is a coin on the plaque; charges are dots on its rim */
+  #score-panel .score-badge { position: relative; flex: none; margin-left: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #score-panel .score-badge > * { margin: 0; }
+  #score-panel .score-badge .badge-medallion { width: 34px; height: 34px; }
+  #score-panel .plaque.theirs .badge-medallion { width: 26px; height: 26px; }
+  #score-panel .score-badge.ready .badge-medallion { box-shadow: 0 0 0 2px #4d3712, 0 0 0 3px var(--gold), 0 0 12px 2px rgba(255,205,96,0.6); }
+  #score-panel .score-badge .badge-charges { position: absolute; left: 0; right: 0; bottom: -7px; justify-content: center; font-size: 0; }
+  #score-panel .score-badge-flag {
+    position: absolute;
+    top: -6px;
+    right: -9px;
+    padding: 0 4px;
+    border-radius: 7px;
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  /* --- Table --- */
+  #game > .game-table {
+    grid-area: table;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    border: 2px solid #1a0d05;
+    border-radius: 10px;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,190,96,0.24), rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 100%), var(--planks);
+    box-shadow: 0 0 0 1px var(--gold-lo), inset 0 4px 16px rgba(0,0,0,0.75);
+    transition: box-shadow 200ms;
+  }
+  #game > .game-table > *:not(:last-child) { margin-bottom: 0; }
+  #game > .game-table.farkle { box-shadow: 0 0 0 1px #c9503c, 0 0 14px rgba(214,58,58,0.45), inset 0 0 46px rgba(170,24,16,0.6); }
+  /* The star is centred on the table itself, whatever the dice and the tray do. */
+  .game-table::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--star);
+    height: var(--star);
+    margin: calc(var(--star) / -2) 0 0 calc(var(--star) / -2);
+    opacity: 0.42;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%230f0702' stroke-width='1.6'%3E%3Ccircle cx='50' cy='50' r='47'/%3E%3Ccircle cx='50' cy='50' r='42'/%3E%3Ccircle cx='50' cy='50' r='13'/%3E%3Cpath d='M50 8l8 28 28-22-22 28 28 8-28 8 22 28-28-22-8 28-8-28-28 22 22-28-28-8 28-8-22-28 28 22z'/%3E%3C/svg%3E") 50% 50% / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  #game .dice-area { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; }
+  #game .locked-tray {
+    position: relative;
+    flex: none;
+    height: 42px;
+    min-height: 0;
+    max-width: 100%;
+    justify-content: center;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    gap: 0;
+  }
+  #game .locked-tray.empty { visibility: hidden; } /* keeps its place, or the dice would jump */
+  #game .locked-tray > * { flex: none; margin: 0 2px; }
+  #game .locked-tray .tray-label { flex: 0 1 auto; min-width: 0; min-height: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #game .locked-tray .die.locked { width: 32px; height: 32px; padding: 4px; opacity: 1; filter: none; }
+  #game .locked-tray .die.locked .pip { width: 6px; height: 6px; }
+
+  /* A chosen die glows gold */
+  #game .dice-area .die.selected {
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25), 0 0 0 3px #ffe39a, 0 0 20px 6px rgba(255,205,96,0.65), 0 9px 14px rgba(0,0,0,0.6);
+  }
+  #game .dice-area .die.selected::after { display: none; }
+  #game .dice-area .die.opponent-selected::after { display: none; }
+  /* What the other player picks is already ringed on the table */
+  #game .locked-tray .tentative, #game .locked-tray .tentative-label { display: none; }
+  #game .overlay { font-family: var(--serif); font-size: 38px; letter-spacing: 2px; text-align: center; border-radius: 8px; }
+
+  /* --- Points of this turn --- */
+  #game .turn-sums { grid-area: sums; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; border-radius: 8px; background: rgba(0,0,0,0.35); }
+  .turn-sums span { display: flex; align-items: baseline; justify-content: center; min-width: 0; color: var(--cream-dim); }
+  .turn-sums span + span { border-left: 1px solid #5b4022; }
+  .turn-sums i { font-style: normal; text-transform: capitalize; }
+  .turn-sums b { margin-left: 8px; font-size: 20px; line-height: 1.2; color: var(--cream); }
+  .turn-sums.theirs b { color: var(--foe); }
+
+  /* --- Two planks: throw, or end the turn. Before the first throw there is one big plank. --- */
+  #game .actions-panel {
+    grid-area: acts;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-gap: 8px;
+    align-content: stretch;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
+  }
+  #actions-panel .action-btn {
+    position: relative;
+    grid-column: 1;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 7px;
+    gap: 0;
+    opacity: 1;
+    color: #f6e5b4;
+    background: linear-gradient(rgba(60,34,14,0.35), rgba(30,15,5,0.5)), var(--planks);
+    box-shadow: inset 0 0 0 2px var(--gold), inset 0 -4px 0 rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.6);
+    font: 700 17px/1.15 var(--serif);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #actions-panel .action-btn > * { margin: 0; }
+  #actions-panel .action-btn::before, #actions-panel .action-btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -3.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1c4, #7a5718 70%);
+    box-shadow: 0 1px 1px rgba(0,0,0,0.6);
+  }
+  #actions-panel .action-btn::before { left: 8px; }
+  #actions-panel .action-btn::after { right: 8px; }
+  #actions-panel [data-action="roll"],
+  #actions-panel [data-action="score-and-roll"],
+  #actions-panel .badge-action.go {
+    color: var(--ink);
+    background: var(--plank-gold);
+    box-shadow: inset 0 0 0 1px #fbe9b8, inset 0 -4px 0 rgba(90,58,12,0.4), 0 3px 8px rgba(0,0,0,0.6);
+  }
+  #actions-panel .action-btn:active:not(:disabled) { transform: translateY(1px); filter: brightness(0.93); }
+  #actions-panel .action-btn:disabled {
+    color: rgba(244,232,193,0.42);
+    background: linear-gradient(rgba(24,12,4,0.62), rgba(18,9,3,0.72)), var(--planks);
+    box-shadow: inset 0 0 0 1px #5b4022;
+  }
+  #actions-panel .action-btn:disabled::before, #actions-panel .action-btn:disabled::after { opacity: 0.35; }
+  #actions-panel .act-icon { display: block; flex: none; width: 28px; height: 28px; margin-right: 12px; }
+  #actions-panel .act-icon svg { display: block; width: 100%; height: 100%; }
+  #actions-panel .act-title { display: block; min-width: 0; text-align: left; }
+  #actions-panel .label { flex: 0 1 auto; min-width: 0; text-align: center; }
+  #actions-panel [data-action="score-and-roll"] .label,
+  #actions-panel [data-action="score-and-bank"] .label { display: none; }
+  #actions-panel [data-action="roll"] { grid-row: 1 / 3; font-size: 25px; }
+  #actions-panel [data-action="roll"] .act-icon { width: 46px; height: 46px; margin-right: 16px; }
+  /* Help and surrender live in the menu */
+  #actions-panel [data-action="help"], #actions-panel [data-action="surrender"], #actions-panel .badge-action { display: none; }
+
+  /* The other player's turn: one quiet plank, where my throw will light up */
+  #actions-panel.theirs [data-action="roll"] { display: flex; }
+  #actions-panel.theirs [data-action^="score-and"] { display: none; }
+
+  /* A badge waits for dice, or can save the turn: its button takes the place of both planks */
+  #actions-panel.badge-live .action-btn { display: none; }
+  #actions-panel.badge-live .badge-action { display: flex; grid-row: 1 / 3; font-size: 20px; }
+  #actions-panel .badge-action .badge-medallion { flex: none; width: 40px; height: 40px; margin: 0 14px 0 0; }
+}
+
+/* Upright: a low phone gives the table what it can */
+@media (max-width: 600px) and (orientation: portrait) {
+  .phone-short #game:not([hidden]) { grid-template-rows: 34px 50px minmax(0, 1fr) 26px 94px; grid-gap: 6px; padding-bottom: 8px; }
+  .phone-short .phone-menu-btn { width: 36px; height: 34px; padding: 7px; }
+  .phone-short .plaque-total { font-size: 21px; }
+  .phone-short #score-panel .plaque.mine .badge-medallion { width: 30px; height: 30px; }
+  .phone-short #game .locked-tray { height: 36px; }
+  .phone-short #game .locked-tray .die.locked { width: 28px; height: 28px; padding: 3px; }
+}
+/* Half a screen next to another app */
+@media (max-width: 600px) and (max-height: 430px) and (orientation: portrait) {
+  .phone-short #game:not([hidden]), #game:not([hidden]) { grid-template-rows: 28px 44px minmax(0, 1fr) 22px 80px; grid-gap: 4px; }
+}
+
+@media (max-width: 345px) {
+  .plaque { padding: 4px; }
+  .plaque-total { font-size: 20px; }
+  .plaques-goal b { font-size: 17px; }
+  #score-panel .score-badge { margin-left: 5px; }
+  #score-panel .plaque.theirs .badge-medallion { width: 22px; height: 22px; }
+  #actions-panel .action-btn { font-size: 16px; }
+  #actions-panel .act-icon { margin-right: 9px; }
+  #game .locked-tray .die.locked { width: 28px; height: 28px; padding: 3px; }
+}
+
+/* Sideways: score on the left, table in the middle, buttons under the right thumb. The side columns are
+   equal, so the table is in the middle of the screen, and stand on the bottom edge. */
+@media (max-height: 500px) and (orientation: landscape) {
+  #game { --star: 150px; --plaque: 84px; --acts: 168px; --sums: 78px; --side: 182px; }
+  .phone-short #game { --star: 130px; --plaque: 78px; --acts: 150px; --sums: 74px; }
+  .phone-tall #game { --plaque: 94px; --acts: 190px; --sums: 88px; }
+
+  #game:not([hidden]), .phone-short #game:not([hidden]) {
+    grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+    grid-template-rows: minmax(0, 1fr) var(--sums) var(--acts);
+    grid-template-areas: "left table ." "left table sums" "left table acts";
+    grid-gap: 6px 10px;
+    padding: 8px 12px;
+  }
+  .modal .modal-inner { padding: 10px 18px; }
+  .modal-inner h2 { margin-bottom: 8px; font-size: 20px; }
+  #finished-modal .bot-reveal { padding-top: 6px; padding-bottom: 6px; margin-bottom: 8px; }
+  #finished-modal .badges-reveal { margin-bottom: 8px; }
+  #finished-modal .reveal-label { display: none; }
+
+  #game > .turn-indicator { grid-area: left; align-self: start; justify-content: flex-start; height: 36px; padding: 0 0 0 42px; }
+  #game > .turn-indicator .turn-label { white-space: normal; max-height: 36px; font-size: 15px; }
+  #game > .turn-indicator.targeting .turn-label { text-align: left; }
+  .phone-menu-btn { grid-area: left; align-self: start; height: 36px; padding: 7px 9px; }
+
+  #game .plaques { grid-area: left; align-self: end; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--plaque) 24px var(--plaque); grid-gap: 4px; }
+  .plaque { justify-content: space-between; padding: 4px 12px; }
+  .plaque.theirs { order: -1; }
+  .plaque.mine { order: 1; }
+  .plaque-text { text-align: left; }
+  .plaque-total { font-size: 25px; }
+  .plaques-goal { flex-direction: row; align-items: baseline; }
+  .plaques-goal b { margin-left: 8px; }
+  #score-panel .plaque.mine .badge-medallion { width: 40px; height: 40px; }
+  #score-panel .plaque.theirs .badge-medallion { width: 32px; height: 32px; }
+
+  .turn-sums span { flex-direction: column; align-items: center; }
+  .turn-sums b { margin-left: 0; font-size: 25px; line-height: 1.1; }
+
+  #actions-panel .action-btn { justify-content: flex-start; padding: 0 18px; font-size: 16px; }
+  #actions-panel [data-action="roll"], #actions-panel .badge-action { flex-direction: column; justify-content: center; font-size: 21px; }
+  #actions-panel [data-action="roll"] .act-icon { margin: 0 0 10px; }
+  #actions-panel.badge-live .badge-action { font-size: 18px; }
+  #actions-panel .badge-action .label { flex-direction: column; }
+  #actions-panel .badge-action .badge-medallion { margin: 0 0 10px; }
+
+  /* The dice put aside: a row on top, as upright, a little lower */
+  #game .locked-tray { height: 36px; }
+  #game .locked-tray .die.locked { width: 28px; height: 28px; padding: 3px; }
+}
+/* Small phones sideways: narrower columns */
+@media (max-height: 500px) and (max-width: 660px) and (orientation: landscape) {
+  #game, .phone-tall #game { --side: 142px; --acts: 156px; }
+  .phone-short #game { --side: 142px; }
+  #game:not([hidden]), .phone-short #game:not([hidden]) { grid-gap: 5px 6px; padding: 6px 8px; }
+  #game > .turn-indicator { padding-left: 36px; }
+  #game > .turn-indicator .turn-label { font-size: 13px; }
+  .phone-menu-btn { width: 36px; }
+  .plaque { padding: 4px 6px 4px 8px; }
+  .plaque-total { font-size: 21px; }
+  #score-panel .score-badge { margin-left: 4px; }
+  #score-panel .plaque.mine .badge-medallion { width: 34px; height: 34px; }
+  #score-panel .plaque.theirs .badge-medallion { width: 26px; height: 26px; }
+  .turn-sums span { font-size: 12px; }
+  .turn-sums b { font-size: 19px; }
+  #actions-panel .action-btn { padding: 0 9px; font-size: 15px; }
+  #actions-panel .action-btn::before, #actions-panel .action-btn::after { display: none; }
+  #actions-panel .act-icon { width: 24px; height: 24px; margin-right: 7px; }
+  #actions-panel [data-action="roll"] { font-size: 17px; }
+  #actions-panel.badge-live .badge-action { font-size: 15px; }
+  #game .locked-tray { height: 34px; }
+}
+@media (max-height: 255px) and (orientation: landscape) {
+  #game, .phone-short #game { --plaque: 58px; --acts: 120px; --sums: 52px; }
+}

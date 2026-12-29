@@ -1,5 +1,5 @@
 import { BADGES, BADGES_MAP, DEFAULT_BADGE, BADGE_TIERS, BADGE_TIER_NAMES, badgeStats, badgeText, activationBlocker } from './engine/badges.js';
-import { toggleInfoCard } from './infocard.js';
+import { toggleInfoCard, hideInfoCard } from './infocard.js';
 import { t, getLang } from './i18n.js';
 import { localizedBadgeName, localizedBadgeDesc } from './i18n-catalog.js';
 
@@ -65,8 +65,9 @@ function tierShort(badge, tier) {
   return chargesWord(st.charges);
 }
 
+// Tier of one badge («золотая»); the lobby switch uses the plural 'tier.*' keys («Золотые»).
 export function tierLabel(tier) {
-  const key = 'tier.' + (tier || 'tin');
+  const key = 'badge.rarity.' + (tier || 'tin');
   const value = t(key);
   if (value !== key) return value;
   return BADGE_TIER_NAMES[tier] || BADGE_TIER_NAMES.tin;
@@ -232,7 +233,8 @@ function armedFlag(state, player) {
   return null;
 }
 
-// Compact badge for the score table (phone layout): medallion, charges, tap for details.
+// Compact badge for the score plaque (phone layout): medallion and charges. A tap tells what it does and
+// offers to use it; when there is no time to read (saving a turn, choosing dice) a tap uses it at once.
 export function scoreBadge(state, store, player) {
   const badge = BADGES_MAP[player.badge];
   if (!badge) return null;
@@ -251,7 +253,27 @@ export function scoreBadge(state, store, player) {
     f.textContent = flag.short;
     el.appendChild(f);
   }
-  el.addEventListener('click', () => toggleInfoCard(el, badgeInfo(badge, player, mine), `score-badge:${player.id}`));
+  const act = mine ? activationState(state, store) : null;
+  if (act) el.classList.add('ready');
+  el.addEventListener('click', () => {
+    if (mine && (store.badgeTargeting || (act && act.rescue))) {
+      store.onUseBadge();
+      return;
+    }
+    const info = badgeInfo(badge, player, mine);
+    if (act) {
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.className = 'primary info-use';
+      use.textContent = t('action.badge.activate');
+      use.addEventListener('click', () => {
+        hideInfoCard();
+        store.onUseBadge();
+      });
+      info.appendChild(use);
+    }
+    toggleInfoCard(el, info, `score-badge:${player.id}`);
+  });
   return el;
 }
 
@@ -261,17 +283,20 @@ function targetingLabel(store) {
   return t('action.badge.target_cancel');
 }
 
-// Phone layout: the badge action lives with the other action buttons.
+// Phone layout: while the badge waits for dice or can save the turn, its button replaces the main ones.
 export function renderBadgeAction(state, store) {
   const btn = document.querySelector('#actions-panel [data-action="badge"]');
   if (!btn) return;
   const me = state.players.find((p) => p.id === store.myPlayerId);
   const badge = BADGES_MAP[me && me.badge];
   btn.hidden = !badge || badge.kind !== 'active' || state.phase !== 'playing';
+  const act = btn.hidden ? null : activationState(state, store);
+  const rescue = !!(act && act.rescue);
+  btn.parentElement.classList.toggle('badge-live', !btn.hidden && (store.badgeTargeting || rescue));
   if (btn.hidden) return;
-  const act = activationState(state, store);
+  btn.classList.toggle('go', rescue || (store.badgeTargeting && store.badgePicks.size > 0));
   btn.disabled = !act && !store.badgeTargeting;
-  btn.classList.toggle('urgent', !!(act && act.rescue));
+  btn.classList.toggle('urgent', rescue);
   const label = btn.querySelector('.label');
   label.innerHTML = '';
   label.appendChild(medallion(badge.id, [], me.badgeTier));

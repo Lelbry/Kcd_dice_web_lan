@@ -231,7 +231,7 @@ server/
     validate.js     # canHold, canBank, checkWin, isFarkle
 public/
   index.html        # lobby-select + lobby-waiting + игровой экран + модалки
-  styles/           # main.css (layout) + dice.css (грани) + auth.css (профиль/подарки)
+  styles/           # main.css (layout) + dice.css (грани) + auth.css (профиль/подарки) + phone.css (игра на телефоне)
   js/
     main.js         # bootstrap, lobby flow, hotkeys
     auth.js         # вход/регистрация, аватар, профиль, подарки

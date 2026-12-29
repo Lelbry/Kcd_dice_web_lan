@@ -29,10 +29,13 @@ html, body {
   overflow: hidden;
 }
 
+/* 100% and not 100vh: on phones 100vh also counts the part hidden under the browser's address bar. */
 #app {
-  height: 100vh;
+  height: 100%;
+  height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   position: relative;
 }
 
@@ -456,9 +459,12 @@ button.large {
 /* Game */
 #game:not([hidden]) {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  /* The screen never scrolls: the table takes what the score and the buttons leave. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   position: relative;
   min-height: 0;
+  overflow: hidden;
 }
 /* Explicit rows: the turn indicator is hidden after the game, and must never take the stretchy row. */
 #game > .turn-indicator { grid-row: 1; }
@@ -470,6 +476,7 @@ button.large {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-height: 0;
   padding: 24px;
   gap: 24px;
 }
@@ -504,7 +511,7 @@ button.large {
   width: 100%;
   max-width: 700px;
   margin: 0 auto;
-  min-height: 200px;
+  min-height: 0;
   flex: 1;
 }
 .dice-area .die {
@@ -1090,19 +1097,7 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 
 /* Mobile portrait */
 @media (max-width: 600px) {
-  #app { height: 100vh; height: 100dvh; }
-  body { overflow-y: auto; }
-  .game-table { padding: 8px; gap: 12px; }
-  .dice-area { min-height: 200px; }
   .dice-area .die-label { font-size: 11px; padding: 0 5px; }
-  .locked-tray { min-height: 40px; padding: 4px 8px; }
-  .bottom-bar {
-    grid-template-columns: 1fr;
-    padding: 8px 12px;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
-  }
-  .actions-panel { max-width: none; }
-  .action-btn .hotkey { display: none; }
   .topbar .music-controls input[type="range"],
   .topbar .brightness-control { display: none; }
   .brand .subtle { display: none; }
@@ -1126,22 +1121,14 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
   .turn-indicator { font-size: 12px; padding: 4px 10px; letter-spacing: 1px; }
   .turn-indicator .turn-label::before { width: 7px; height: 7px; margin-right: 6px; }
   .overlay { font-size: 36px; }
-  #game:not([hidden]) { overflow-y: auto; }
   #lobby-select, #lobby-waiting { padding: 8px; }
 }
 
 /* Mobile landscape */
 @media (max-height: 500px) and (orientation: landscape) {
-  #app { height: 100vh; height: 100dvh; }
-  body { overflow-y: auto; }
-  .game-table { padding: 4px; gap: 8px; }
-  .dice-area { gap: 6px; min-height: 110px; }
   .dice-area .die-label { font-size: 10px; padding: 0 4px; }
-  .locked-tray { min-height: 36px; padding: 2px 6px; }
-  .bottom-bar { padding: 4px 8px; }
   .turn-indicator { font-size: 12px; padding: 4px; }
   .overlay { font-size: 28px; }
-  #game:not([hidden]) { overflow-y: auto; }
 }
 
 /* --- Бляхи ------------------------------------------------------------- */
@@ -1313,7 +1300,6 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 .badges-reveal-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 
 /* Badges inside the score table and as an action button: the phone layout. */
-.score-table .badge-row { display: none; }
 .score-badge {
   display: inline-flex;
   align-items: center;
@@ -1328,12 +1314,6 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 .action-btn.badge-action .label { display: inline-flex; align-items: center; gap: 8px; }
 .action-btn.badge-action .badge-medallion { width: 22px; height: 22px; }
 .action-btn.badge-action.urgent { border-color: var(--gold); animation: badge-urgent 900ms ease-in-out infinite; }
-
-@media (max-width: 600px) {
-  .badge-bar { display: none !important; }
-  .score-table .badge-row { display: table-row; }
-  .action-btn.badge-action:not([hidden]) { display: flex; }
-}
 
 /* Help tabs */
 .help-tabs {
@@ -1479,4 +1459,53 @@ button.ghost:hover { color: var(--cream); border-color: var(--gold); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .no-flex-gap .game-table > *:not(:last-child) { margin-bottom: 8px; }
+}
+
+/* Icons and short titles of the action buttons are for phones only (phone.css) */
+.act-icon, .act-title { display: none; }
+
+/* --- Compact game screen ----------------------------------------------
+   Low windows, and the base that phone.css builds on. Everything is on screen without scrolling: the score and the buttons take a
+   fixed height, the table gets the rest and ui.js fits the dice to it. Keep this block after
+   .no-flex-gap: it resets some of its margins. */
+@media (max-width: 600px), (max-height: 760px) {
+  .topbar { padding: 6px 12px; }
+  .game-table { padding: 8px; gap: 8px; }
+  /* A steady height: the dice do not move when the first one is put aside. */
+  .locked-tray { min-height: 60px; padding: 4px 10px; }
+  .bottom-bar { padding: 8px 16px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .score-table th, .score-table td { padding: 1px 8px; }
+
+  /* Main buttons in the first row, the rest in the second */
+  .actions-panel {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 460px;
+    align-content: center;
+  }
+  .no-flex-gap .actions-panel > *:not(:last-child) { margin-bottom: 0; }
+  .no-flex-gap .game-table > *:not(:last-child) { margin-bottom: 8px; }
+  .action-btn[hidden] { display: none; }
+  .actions-panel .action-btn { grid-column: span 6; padding: 4px 10px; min-height: 34px; line-height: 1.2; }
+  .actions-panel [data-action="roll"],
+  .actions-panel [data-action="score-and-roll"],
+  .actions-panel [data-action="score-and-bank"] { min-height: 48px; font-weight: 600; }
+  .actions-panel [data-action="roll"] { grid-column: span 12; }
+}
+
+/* The narrowest phones: the title gives way, the buttons in the top bar stay whole */
+@media (max-width: 359px) {
+  .topbar { padding: 6px 8px; }
+  .brand { min-width: 0; font-size: 15px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .music-controls { margin-left: 4px; margin-right: 4px; gap: 4px; }
+  .no-flex-gap .music-controls > *:not(:last-child) { margin-right: 4px; }
+}
+
+/* A phone held sideways: a thin top bar. The game screen of phones is in phone.css. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar { padding: 2px 12px; }
+  .topbar button:not(.lang-btn):not(.auth-avatar-btn) { height: 30px; padding-top: 0; padding-bottom: 0; }
+  .topbar input[type="range"] { width: 70px; }
+  .topbar .brand .subtle { display: none; }
 }
