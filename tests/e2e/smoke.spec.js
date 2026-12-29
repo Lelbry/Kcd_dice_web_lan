@@ -297,13 +297,16 @@ test('phone layout: only the table changes when the browser bar hides', async ({
   expect(after.table).toBe(before.table + 56);
 });
 
-test('phone layout: the speaker button opens volume and brightness sliders', async ({ page }) => {
+test('phone layout: the menu opens volume and brightness sliders on the first screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.locator('#volume-slider')).toBeHidden();
-  await page.locator('#mute-btn').click();
+  await page.locator('#lobby-menu-btn').click();
+  await expect(page.locator('#phone-menu [data-action="leave"]')).toBeHidden();
+  await expect(page.locator('#phone-menu [data-action="surrender"]')).toBeHidden();
+  await page.locator('#phone-menu [data-action="sound"]').click();
   const panel = page.locator('#sound-panel');
   await expect(panel).toBeVisible();
 
@@ -314,10 +317,85 @@ test('phone layout: the speaker button opens volume and brightness sliders', asy
   expect(await page.evaluate(() => localStorage.getItem('kcd2_dice_brightness'))).toBe('80');
 
   await panel.locator('#panel-mute-btn').click();
-  await expect(page.locator('#mute-btn')).toHaveText('🔇');
+  await expect(panel.locator('#panel-mute-btn')).toHaveText('🔇');
 
-  await page.locator('#lobby-select h1').click();
+  await page.locator('.start-sign').click({ position: { x: 5, y: 60 } });
   await expect(panel).toBeHidden();
+});
+
+// Everything in the lobby is on the screen at once, nothing scrolls.
+async function expectLobbyFits(page, selectors) {
+  for (const sel of selectors) await expect(page.locator(sel).first()).toBeInViewport({ ratio: 1 });
+  const scrolls = await page.evaluate(() => ['#lobby-waiting', '.lobby-opts', '#lobby-select']
+    .filter((s) => { const el = document.querySelector(s); return el.clientHeight && el.scrollHeight > el.clientHeight + 1; }));
+  expect(scrolls).toEqual([]);
+}
+
+test('phone lobby upright: every setting and «Готов» fit without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 660 });
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'width', { get: () => 360 });
+    Object.defineProperty(screen, 'height', { get: () => 800 });
+  });
+  await page.goto('/');
+  await expectLobbyFits(page, ['#create-lobby-btn', '#play-bot-btn', '#join-code-input', '#join-lobby-btn', '#lobby-menu-btn']);
+
+  await page.locator('#play-bot-btn').click();
+  await expect(page.locator('#lobby-players [data-action="remove-bot"]')).toBeVisible();
+  await page.locator('.mode-option:has(input[value="badge"])').click();
+  await expect(page.locator('#badge-slot')).toBeVisible();
+  await expectLobbyFits(page, ['#lobby-players', '.mode-options', '#goal-step', '#loadout-slots', '#tier-selector', '#badge-slot', '#ready-btn']);
+
+  await expect(page.locator('#goal-step-value')).toHaveText('9000');
+  await page.locator('[data-goal="1"]').click();
+  await expect(page.locator('#goal-step-value')).toHaveText('12000');
+  await page.locator('[data-goal="-1"]').click();
+  await expect(page.locator('#goal-step-value')).toHaveText('9000');
+  await page.locator('[data-goal="-1"]').click();
+  await expect(page.locator('[data-goal="-1"]')).toBeDisabled();
+
+  await page.locator('[data-action="edit-name"]').click();
+  await page.locator('#name-input').fill('Мирослав');
+  await page.locator('#name-input').press('Enter');
+  await expect(page.locator('.lobby-player.me .name')).toHaveText('Мирослав');
+  await expect(page.locator('#name-input')).toBeHidden();
+
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('#lobby-menu-btn')).toBeHidden();
+});
+
+test('phone lobby sideways: dice on the table, the terms open in a window', async ({ page }) => {
+  await page.setViewportSize({ width: 716, height: 278 });
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'width', { get: () => 800 });
+    Object.defineProperty(screen, 'height', { get: () => 360 });
+    window.shared = [];
+    navigator.share = async (data) => { window.shared.push(data.url); };
+  });
+  await page.goto('/');
+  await expectLobbyFits(page, ['#create-lobby-btn', '#play-bot-btn', '#join-lobby-btn']);
+  await page.locator('#create-lobby-btn').click();
+  await expect(page.locator('#ready-btn')).toBeDisabled();
+
+  await page.locator('#lobby-cond').click();
+  await page.locator('.mode-option:has(input[value="badge"])').click();
+  await page.locator('.mode-option[data-tier="gold"]').click();
+  await expect(page.locator('.mode-option[data-tier="gold"]')).toHaveClass(/checked/);
+  await expect(page.locator('#goal-step')).toBeInViewport({ ratio: 1 });
+  await page.locator('#settings-close').click();
+  await expect(page.locator('#goal-step')).toBeHidden();
+  await expect(page.locator('#lobby-cond')).toContainText('золотые');
+  await expectLobbyFits(page, ['#loadout-slots', '#badge-slot', '#lobby-cond', '#ready-btn', '#lobby-players']);
+
+  await page.locator('[data-action="invite"]').click();
+  const code = await page.locator('#topbar-code-text').textContent();
+  expect(await page.evaluate(() => window.shared[0])).toContain(`/?lobby=${code}`);
+
+  await page.locator('#lobby-menu-btn').click();
+  await page.locator('#phone-menu [data-action="leave"]').click();
+  await expect(page.locator('#create-lobby-btn')).toBeVisible();
+  await expect(page.locator('#phone-menu')).toBeHidden();
 });
 
 test('dice picker: cheating and cosmetic dice sit on separate tabs', async ({ page }) => {
@@ -374,7 +452,12 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
     await pickDie(page, 1, 'qi');
     await pickDie(page, 2, 'fer');
     // The longest game, so the bot cannot win while we wait for a turn with six fresh dice.
-    await page.locator('#target-select').selectOption('15000');
+    if (vp.name === 'desktop') await page.locator('#target-select').selectOption('15000');
+    while (vp.name === 'phone' && await page.locator('[data-goal="1"]').isEnabled()) {
+      const was = await page.locator('#goal-step-value').textContent();
+      await page.locator('[data-goal="1"]').click();
+      await expect(page.locator('#goal-step-value')).not.toHaveText(was);
+    }
     await expect(page.locator('#target-select')).toHaveValue('15000');
     await page.locator('#ready-btn').click();
     await expect(page.locator('#game')).toBeVisible();

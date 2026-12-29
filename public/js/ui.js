@@ -189,6 +189,20 @@ export function dieElement(value, classes = [], typeId = null) {
   return el;
 }
 
+let _phoneView = null;
+
+// Three dice under the title on the first screen of a phone
+function renderStartDice() {
+  const box = document.getElementById('start-dice');
+  if (box.firstChild) return;
+  [['normal', 5], ['royal', 1], ['lucky', 6]].forEach(([typeId, value]) => {
+    const el = dieElement(value, [], typeId);
+    const dt = DICE_TYPES_MAP[typeId];
+    applyDieColor(el, (dt && dt.color) || DEFAULT_DICE_COLOR, !!(dt && dt.special));
+    box.appendChild(el);
+  });
+}
+
 export function render(store, lobbyCode) {
   const state = store.state;
 
@@ -201,7 +215,16 @@ export function render(store, lobbyCode) {
   const finishedModal = document.getElementById('finished-modal');
   const inGame = !!state && state.phase !== 'lobby';
   document.getElementById('app').classList.toggle('in-game', inGame); // phone.css hides the top bar
-  if (!inGame || state.phase === 'finished') document.getElementById('phone-menu').hidden = true;
+  const inRoom = !inGame && !!(state || lobbyCode);
+  document.getElementById('app').classList.toggle('in-room', inRoom); // phone-lobby.css: first screen or lobby
+  const view = inGame ? state.phase : inRoom ? 'room' : 'start';
+  if (view !== _phoneView) {
+    _phoneView = view;
+    for (const id of ['phone-menu', 'sound-panel']) document.getElementById(id).hidden = true;
+    document.getElementById('lobby-settings').classList.remove('open');
+    document.getElementById('name-row').classList.remove('open');
+  }
+  if (view === 'start') renderStartDice();
 
   if (!state) {
     if (!lobbyCode) lobbySelect.hidden = false;
@@ -229,12 +252,52 @@ export function render(store, lobbyCode) {
   }
 }
 
+const PEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
+
+const SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.7l7-4M8.3 13.3l7 4"/></svg>';
+
+// Phones: a line under the name says who this is or whether they are ready; my name opens for editing.
+function addPlaqueParts(row, p, mine) {
+  const note = document.createElement('div');
+  const ready = p.isBot || p.ready;
+  note.className = 'plaque-note phone-only' + (ready && p.connected ? ' ready' : '');
+  if (!p.connected) note.textContent = t('lobby.offline');
+  else if (p.isBot) note.textContent = t('lobby.note.bot');
+  else if (p.ready) note.textContent = t('lobby.ready_mark.ready');
+  else note.textContent = mine ? t('lobby.note.me') : t('lobby.ready_mark.choosing');
+  row.appendChild(note);
+  if (!mine) return;
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'plaque-btn phone-only';
+  edit.dataset.action = 'edit-name';
+  edit.setAttribute('aria-label', t('lobby.edit_name'));
+  edit.innerHTML = PEN_ICON;
+  row.appendChild(edit);
+}
+
+// Phones: the goal as «− 9000 +», and the terms of the game in one plaque when the phone is sideways.
+function renderPhoneTerms(settings, mode) {
+  const select = document.getElementById('target-select');
+  document.getElementById('goal-step-value').textContent = select.value;
+  document.querySelectorAll('#goal-step [data-goal]').forEach((btn) => {
+    btn.disabled = !select.options[select.selectedIndex + Number(btn.dataset.goal)];
+  });
+  const tiers = GAME_MODES[mode] && GAME_MODES[mode].badges;
+  const terms = tiers
+    ? t('lobby.cond.goal_tier', { goal: select.value, tier: t(`tier.${settings.tier}`).toLowerCase() })
+    : t('lobby.cond.goal', { goal: select.value });
+  document.getElementById('lobby-cond').innerHTML = `<b>${escapeHtml(t(`mode.${mode}`))}</b><span>${escapeHtml(terms)}</span>`
+    + `<i>${escapeHtml(t('lobby.cond.change'))}</i>`;
+}
+
 function renderLobby(state, store) {
   const playersEl = document.getElementById('lobby-players');
   playersEl.innerHTML = '';
   for (const p of state.players) {
     const row = document.createElement('div');
-    row.className = 'lobby-player' + (p.connected ? ' online' : ' offline') + (p.isBot ? ' is-bot' : '');
+    const mine = p.id === store.myPlayerId;
+    row.className = 'lobby-player' + (p.connected ? ' online' : ' offline') + (p.isBot ? ' is-bot' : '') + (mine ? ' me' : '');
     const youBadge = p.id === store.myPlayerId ? ` <span class="you">${escapeHtml(t('lobby.you'))}</span>` : '';
     const botBadge = p.isBot ? ` <span class="bot-badge" title="${escapeHtml(t('lobby.bot'))}">🤖</span>` : '';
     row.innerHTML = `<span class="dot"></span><span class="name">${escapeHtml(localizedBotName(p.name))}</span>${botBadge}${youBadge}`;
@@ -246,11 +309,12 @@ function renderLobby(state, store) {
     }
     if (p.isBot) {
       const removeBtn = document.createElement('button');
-      removeBtn.className = 'ghost small';
+      removeBtn.className = 'ghost small plaque-btn';
       removeBtn.textContent = t('lobby.remove_bot');
       removeBtn.dataset.action = 'remove-bot';
       row.appendChild(removeBtn);
     }
+    addPlaqueParts(row, p, mine);
     playersEl.appendChild(row);
   }
   const empty = Math.max(0, 2 - state.players.length);
@@ -261,6 +325,12 @@ function renderLobby(state, store) {
     // Кнопка «Добавить бота» — только в свободный слот, и только если есть хоть один человек
     const hasHuman = state.players.some((p) => !p.isBot);
     if (hasHuman) {
+      const inviteBtn = document.createElement('button');
+      inviteBtn.type = 'button';
+      inviteBtn.className = 'phone-only';
+      inviteBtn.innerHTML = SHARE_ICON + escapeHtml(t('lobby.invite'));
+      inviteBtn.dataset.action = 'invite';
+      row.appendChild(inviteBtn);
       const addBtn = document.createElement('button');
       addBtn.className = 'ghost small';
       addBtn.textContent = t('lobby.add_bot');
@@ -294,6 +364,8 @@ function renderLobby(state, store) {
   renderLoadoutTexts(currentMode);
 
   populateTargets(currentMode, settings.targetScore);
+  renderPhoneTerms(settings, currentMode);
+  document.getElementById('lobby-waiting').classList.toggle('badge-mode', currentMode === 'badge');
 
   const me = state.players.find((p) => p.id === store.myPlayerId);
   const readyBtn = document.getElementById('ready-btn');

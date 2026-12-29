@@ -6,7 +6,7 @@ import { BADGES_MAP } from './engine/badges.js';
 import { hideInfoCard } from './infocard.js';
 import { MusicPlayer } from './music.js';
 import { initAuth } from './auth.js';
-import { applyI18n, onLangChange, setLang, t } from './i18n.js';
+import { applyI18n, getLang, onLangChange, setLang, t } from './i18n.js';
 
 function getClientId() {
   let id = localStorage.getItem('kcd2_client_id');
@@ -32,6 +32,7 @@ let name = getName();
 
 let lobbyCode = null;
 let lobbyJoined = false;
+let botWanted = false; // «Играть с ботом»: add the bot as soon as the new lobby is there
 
 function loadVolume() {
   const v = parseFloat(localStorage.getItem('kcd2_music_volume'));
@@ -99,6 +100,8 @@ const net = new Net(wsUrl, {
     if (payload.action === 'created') net.send({ type: 'set_settings', payload: { mode: store._selectedMode } });
     sendLoadout();
     net.send({ type: 'set_badge', payload: { badgeId: store.myBadge } });
+    if (botWanted && payload.action === 'created') net.send({ type: 'add_bot' });
+    botWanted = false;
   },
 });
 
@@ -139,6 +142,7 @@ function showLobbyWaiting(code) {
   document.getElementById('lobby-waiting').hidden = false;
 
   document.getElementById('lobby-code-text').textContent = code;
+  document.getElementById('topbar-code-text').textContent = code;
   document.getElementById('lobby-link-input').value = `${location.origin}/?lobby=${code}`;
 }
 
@@ -377,6 +381,11 @@ store.subscribe(() => {
 function bindUI() {
   // --- Lobby select ---
   document.getElementById('create-lobby-btn').addEventListener('click', () => {
+    botWanted = false;
+    net.send({ type: 'create_lobby' });
+  });
+  document.getElementById('play-bot-btn').addEventListener('click', () => {
+    botWanted = true;
     net.send({ type: 'create_lobby' });
   });
 
@@ -423,6 +432,63 @@ function bindUI() {
     copyText(document.getElementById('lobby-link-input').value);
   });
 
+  // Phones: the invitation goes through the phone's own «share» list; without one the link is copied.
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('phone-toast');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 1800);
+  }
+  function inviteFriend() {
+    const url = document.getElementById('lobby-link-input').value;
+    const copy = () => { copyText(url); showToast(t('lobby.copied.link')); };
+    if (!navigator.share) {
+      copy();
+      return;
+    }
+    navigator.share({ title: t('lobby.title'), url }).catch((err) => {
+      if (!err || err.name !== 'AbortError') copy(); // AbortError: the player closed the list
+    });
+  }
+  document.getElementById('topbar-code').addEventListener('click', () => {
+    copyText(document.getElementById('lobby-code-text').textContent);
+    showToast(t('lobby.copied.code'));
+  });
+
+  // Phones: the goal is «− 9000 +» instead of the list
+  document.getElementById('goal-step').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-goal]');
+    if (!btn || btn.disabled) return;
+    const select = document.getElementById('target-select');
+    const next = select.options[select.selectedIndex + Number(btn.dataset.goal)];
+    if (next) net.send({ type: 'set_settings', payload: { targetScore: Number(next.value) } });
+  });
+
+  // Phones sideways: the terms of the game open in a window
+  const settingsWindow = document.getElementById('lobby-settings');
+  document.getElementById('lobby-cond').addEventListener('click', () => settingsWindow.classList.add('open'));
+  document.getElementById('settings-close').addEventListener('click', () => settingsWindow.classList.remove('open'));
+  settingsWindow.addEventListener('click', (e) => {
+    if (e.target === settingsWindow) settingsWindow.classList.remove('open');
+  });
+
+  // Phones: my name opens over the lobby
+  const nameRow = document.getElementById('name-row');
+  function openNameRow() {
+    nameRow.classList.add('open');
+    const input = document.getElementById('name-input');
+    input.focus();
+    input.select();
+  }
+  nameRow.addEventListener('click', (e) => {
+    if (e.target === nameRow || e.target.id === 'set-name-btn') nameRow.classList.remove('open');
+  });
+  document.getElementById('name-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && nameRow.classList.contains('open')) document.getElementById('set-name-btn').click();
+  });
+
   // --- Game lobby ---
   document.getElementById('ready-btn').addEventListener('click', () => {
     const me = store.state && store.state.players.find((p) => p.id === store.myPlayerId);
@@ -447,6 +513,10 @@ function bindUI() {
       net.send({ type: 'add_bot' });
     } else if (btn.dataset.action === 'remove-bot') {
       net.send({ type: 'remove_bot' });
+    } else if (btn.dataset.action === 'invite') {
+      inviteFriend();
+    } else if (btn.dataset.action === 'edit-name') {
+      openNameRow();
     }
   });
 
@@ -475,12 +545,18 @@ function bindUI() {
       net.send({ type: 'new_game' });
     } else if (a === 'sound') {
       document.getElementById('sound-panel').hidden = false;
+    } else if (a === 'lang') {
+      setLang(getLang() === 'it' ? 'ru' : 'it');
+    } else if (a === 'leave') {
+      leaveLobby();
     }
   };
   document.getElementById('actions-panel').addEventListener('click', onAction);
 
   // Phones: the menu with what is not needed on every turn. A tap anywhere closes it.
-  document.getElementById('phone-menu-btn').addEventListener('click', () => { phoneMenu.hidden = false; });
+  for (const id of ['phone-menu-btn', 'lobby-menu-btn']) {
+    document.getElementById(id).addEventListener('click', () => { phoneMenu.hidden = false; });
+  }
   phoneMenu.addEventListener('click', (e) => {
     phoneMenu.hidden = true;
     onAction(e);

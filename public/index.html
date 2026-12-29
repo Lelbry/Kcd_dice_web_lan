@@ -4,10 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Кости — KCD2</title>
-  <link rel="stylesheet" href="/styles/main.css?v=2.14.11" />
-  <link rel="stylesheet" href="/styles/dice.css?v=2.14.11" />
-  <link rel="stylesheet" href="/styles/auth.css?v=2.14.11" />
-  <link rel="stylesheet" href="/styles/phone.css?v=2.14.11" />
+  <link rel="stylesheet" href="/styles/main.css?v=2.14.12" />
+  <link rel="stylesheet" href="/styles/dice.css?v=2.14.12" />
+  <link rel="stylesheet" href="/styles/auth.css?v=2.14.12" />
+  <link rel="stylesheet" href="/styles/phone.css?v=2.14.12" />
+  <link rel="stylesheet" href="/styles/phone-lobby.css?v=2.14.12" />
   <script>
     // If the game script fails to start (old browser, stale cache, blocked file), say so on screen:
     // phones have no console to look at.
@@ -98,6 +99,8 @@
 <body>
   <div id="app">
     <header class="topbar">
+      <button type="button" class="lobby-menu-btn phone-only" id="lobby-menu-btn" aria-label="Меню" data-i18n-aria="menu.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button type="button" class="topbar-code phone-only" id="topbar-code" title="Скопировать" data-i18n-title="common.copy"><span data-i18n="lobby.waiting.title">Лобби</span> <b id="topbar-code-text"></b></button>
       <div class="brand"><span data-i18n="brand.name">Кости</span> <span class="subtle">— KCD2</span></div>
       <div class="music-controls">
         <button id="mute-btn" class="ghost icon" title="Звук / без звука" aria-label="mute" data-i18n-title="topbar.mute.title" data-i18n-aria="topbar.mute.title">🔊</button>
@@ -133,8 +136,13 @@
     <section id="lobby-select" class="screen" hidden>
       <div class="lobby-card">
         <h1 data-i18n="lobby.title">Кости — Онлайн</h1>
+        <div class="start-logo phone-only">
+          <div class="start-sign"><b data-i18n="brand.name">Кости</b><span data-i18n="start.tagline">игра на двоих</span></div>
+          <div class="start-dice" id="start-dice" aria-hidden="true"></div>
+        </div>
         <div class="lobby-actions">
           <button id="create-lobby-btn" class="primary large" data-i18n="lobby.create">Создать лобби</button>
+          <button type="button" id="play-bot-btn" class="plank-btn phone-only" data-i18n="lobby.play_bot">Играть с ботом</button>
           <div class="lobby-divider"><span data-i18n="lobby.or">или</span></div>
           <div class="form-row">
             <input id="join-code-input" type="text" maxlength="5" placeholder="Код лобби" class="code-input" data-i18n-placeholder="lobby.code.placeholder" />
@@ -158,11 +166,14 @@
           <input id="lobby-link-input" type="text" readonly class="link-input" />
           <button id="copy-link-btn" class="ghost small" title="Скопировать" data-i18n-title="common.copy">📋</button>
         </div>
-        <div class="form-row">
+        <div class="form-row name-row" id="name-row">
           <label for="name-input" data-i18n="lobby.name.label">Имя:</label>
           <input id="name-input" type="text" maxlength="20" />
           <button id="set-name-btn" class="primary" data-i18n="common.save">Сохранить</button>
         </div>
+        <div class="lobby-opts">
+        <div id="lobby-settings"><div class="settings-box">
+        <div class="settings-head phone-only"><span data-i18n="lobby.cond.title">Условия игры</span><button type="button" id="settings-close" aria-label="Закрыть" data-i18n-aria="common.close">×</button></div>
         <div class="mode-selector" id="mode-selector">
           <div class="mode-label" data-i18n="lobby.mode.label">Режим:</div>
           <div class="mode-options">
@@ -198,9 +209,17 @@
           </div>
           <div class="settings-hint" data-i18n="lobby.settings.hint">Режим, цель и уровень блях общие для обоих игроков.</div>
         </div>
+        <div class="goal-step phone-only" id="goal-step">
+          <span data-i18n="lobby.goal_step">Играем до</span>
+          <button type="button" data-goal="-1" aria-label="Меньше" data-i18n-aria="lobby.goal_less">−</button>
+          <b id="goal-step-value"></b>
+          <button type="button" data-goal="1" aria-label="Больше" data-i18n-aria="lobby.goal_more">+</button>
+        </div>
+        </div></div>
         <div class="dice-loadout" id="dice-loadout" hidden>
           <div class="loadout-label" id="loadout-label" data-i18n="lobby.loadout.label">Мои кости:</div>
           <div class="loadout-slots" id="loadout-slots"></div>
+          <div class="loadout-tap phone-only" data-i18n="lobby.loadout.tap">Нажмите на кость, чтобы сменить</div>
           <div class="loadout-hint" id="loadout-hint"></div>
         </div>
         <div class="badge-select" id="badge-select" hidden>
@@ -208,8 +227,10 @@
           <button type="button" class="badge-slot" id="badge-slot" title="Выбрать бляху" data-i18n-title="lobby.badge.slot.title"></button>
           <div class="loadout-hint" data-i18n="lobby.badge.hint">Бляха — козырь в рукаве. Каждый игрок берёт одну: активную применяете кнопкой «Применить» (B) в нужный момент, пассивная действует всю партию.</div>
         </div>
+        </div>
+        <button type="button" class="lobby-cond phone-only" id="lobby-cond"></button>
         <div class="lobby-players" id="lobby-players"></div>
-        <div class="form-row">
+        <div class="form-row ready-row">
           <label for="target-select" data-i18n="lobby.target.label">Цель:</label>
           <select id="target-select"></select>
           <button id="ready-btn" class="primary" data-i18n="lobby.ready">Готов</button>
@@ -268,15 +289,18 @@
       <aside class="log-panel collapsed" id="log-panel">
         <div class="log-list"></div>
       </aside>
-
-      <div class="phone-menu phone-only" id="phone-menu" hidden>
-        <div class="phone-menu-list">
-          <button type="button" data-action="sound"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></span><span data-i18n="menu.sound">Звук и музыка</span></button>
-          <button type="button" data-action="help"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 1.9"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span><span data-i18n="action.help">Помощь</span></button>
-          <button type="button" class="menu-danger" data-action="surrender"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/></svg></span><span data-i18n="action.surrender">Сдаться</span></button>
-        </div>
-      </div>
     </section>
+
+    <div class="phone-menu phone-only" id="phone-menu" hidden>
+      <div class="phone-menu-list">
+        <button type="button" data-action="sound"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></span><span data-i18n="menu.sound">Звук и музыка</span></button>
+        <button type="button" data-action="lang"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></span><span data-i18n="menu.lang">Язык: русский</span></button>
+        <button type="button" data-action="help"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 1.9"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span><span data-i18n="action.help">Помощь</span></button>
+        <button type="button" class="menu-danger" data-action="leave"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h9M10 12h11M17.5 8.5L21 12l-3.5 3.5"/></svg></span><span data-i18n="lobby.leave">Выйти из лобби</span></button>
+        <button type="button" class="menu-danger" data-action="surrender"><span class="menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/></svg></span><span data-i18n="action.surrender">Сдаться</span></button>
+      </div>
+    </div>
+    <div class="phone-toast phone-only" id="phone-toast" role="status" hidden></div>
 
     <div class="modal" id="finished-modal" hidden>
       <div class="modal-inner">
@@ -482,6 +506,6 @@
     <div id="reconnect-banner" hidden data-i18n="reconnect.banner">Соединение прервано, переподключение…</div>
   </div>
 
-  <script type="module" src="/js/main.js?v=2.14.11"></script>
+  <script type="module" src="/js/main.js?v=2.14.12"></script>
 </body>
 </html>

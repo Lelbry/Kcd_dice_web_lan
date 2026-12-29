@@ -169,6 +169,10 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
   броска «Бросить кости» сменяется двумя кнопками «Записать…». Высоты счёта и кнопок там зависят
   только от телефона (`.phone-short`/`.phone-tall` ставит `main.js` по `screen`) и ширины, не от
   высоты окна: плашка браузера прячется — меняется только стол. `vh` в телефонных стилях не использовать. Высота стола не должна меняться по ходу партии, иначе кости прыгают.
+- **Лобби на телефоне** — `styles/phone-lobby.css`, та же разметка, что на компьютере, плюс элементы `.phone-only`:
+  вертикально все настройки на одном экране, боком кости на столе, а режим/цель/бляхи в окне `#lobby-settings`
+  (открывает `#lobby-cond`). Не прокручивается, «Готов» всегда внизу. Цель — `#goal-step` поверх `#target-select`,
+  меню `#phone-menu` общее с игрой, «Играть с ботом» — `create_lobby` + `add_bot`. `#app.in-room` — открыто лобби.
 
 ## Бляхи
 
@@ -209,8 +213,8 @@ Production: `https://kcddice.ru` (owner — пользователь, депло
 ## Кэш-бустер и релизы
 
 При изменении любого CSS/JS в `public/` менять `?v=X.Y.Z` во всех ссылках
-`public/index.html` одновременно (`main.css`, `dice.css`, `auth.css`, `phone.css`, `main.js`).
-Иначе у пользователей будет старый кэш. Сейчас стоит `?v=2.14.11`. Вложенные модули
+`public/index.html` одновременно (`main.css`, `dice.css`, `auth.css`, `phone.css`, `phone-lobby.css`, `main.js`).
+Иначе у пользователей будет старый кэш. Сейчас стоит `?v=2.14.12`. Вложенные модули
 (`ui.js`, `engine/*.js`, …) без версии — сервер отдаёт `.js/.css/.html` с
 `Cache-Control: no-cache`, браузер и Cloudflare перепроверяют их по ETag.
 После деплоя, меняющего экспорты модулей, один раз сделать Purge Cache в Cloudflare. Для крупных релизов
@@ -236,7 +240,8 @@ restart kcd-dice` (делает пользователь руками на VPS, 
 - `public/js/ui.js` — рендер (lobby, игра, loadout, picker, finished-modal)
 - `public/js/i18n.js` — RU/IT-словарь и `t()`/`applyI18n()`; `public/js/i18n-catalog.js` — итальянские названия костей и блях
 - `public/js/auth.js` — auth-модалка, аватар, профиль (3 плитки статов), подарки, gift-reveal
-- `public/styles/phone.css` — экран игры на телефоне (подключается последним)
+- `public/styles/phone.css` — экран игры на телефоне и общие цвета/дерево для телефонов
+- `public/styles/phone-lobby.css` — первый экран и лобби на телефоне (подключается последним)
 - `public/styles/auth.css` — стили auth/profile/gift (отдельно от `main.css`)
 - `public/js/badges.js` — UI блях; `public/js/infocard.js` — карточка «что это за кость»
 - `public/js/color.js` — конвертация hex→HSL, градиент для грани кости
