@@ -189,6 +189,16 @@
   .die.locked .pip { width: 5px; height: 5px; }
 }
 
+/* Dice on the table: ui.js picks the size that fits the screen, everything on the die scales with it. */
+.dice-area .die {
+  width: var(--die-size, 72px);
+  height: var(--die-size, 72px);
+  padding: calc(var(--die-size, 72px) * 0.135);
+  border-radius: calc(var(--die-size, 72px) * 0.16);
+}
+.dice-area .die .pip { width: calc(var(--die-size, 72px) * 0.17); height: calc(var(--die-size, 72px) * 0.17); }
+.dice-area .die .pip-glyph { width: calc(var(--die-size, 72px) * 0.225); height: calc(var(--die-size, 72px) * 0.225); }
+
 /* Dice drawn from docs/DICE_ART_MANIFEST.json: one set of rules for all of them, each die only sets
    --art-* variables (public/js/dice-art.js). Do not add per-die rules here. */
 .die.has-art {

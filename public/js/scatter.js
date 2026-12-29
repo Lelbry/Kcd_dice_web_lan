@@ -4,12 +4,15 @@
 // reserved for every die, selected or not, so selecting one never makes its tag cover a neighbour.
 // Boxes never overlap. If the table is too small, the tags get narrower, then lose their row.
 
-// Die sizes match dice.css: 72px by default, 52px on phones, 44px on phones held sideways.
+// Label presets for big, middle and small dice. The die size itself comes from tableDiceSize().
 export const SCATTER_SIZES = {
   phone: { die: 52, labelW: 92, labelH: 16 },
   landscape: { die: 44, labelW: 84, labelH: 15 },
   desktop: { die: 72, labelW: 120, labelH: 18 },
 };
+
+// Die sizes to pick from, biggest first. One label preset per step keeps a name tag readable.
+const TABLE_DICE = [72, 64, 58, 52, 48, 44, 40, 36];
 
 export const MARKER_H = 10; // the selection marker under a selected die
 const GAP = 10; // between boxes; also covers the up-to-12° tilt of a die
@@ -19,6 +22,37 @@ const ATTEMPTS = 200;
 export function boxFor(die, labelW, labelH) {
   const w = Math.max(die, labelW);
   return { w, h: die + MARKER_H + labelH, offsetX: (die - w) / 2 };
+}
+
+const padFor = (die) => Math.round(die * 0.15);
+
+function gridOf(areaW, areaH, box, pad) {
+  return {
+    cols: Math.floor((areaW - 2 * pad + GAP) / (box.w + GAP)),
+    rows: Math.floor((areaH - 2 * pad + GAP) / (box.h + GAP)),
+  };
+}
+
+/**
+ * The biggest dice whose full set fits this table with name tags, so any screen gets dice that are easy
+ * to tap. Sized for at least six dice: the ones left after a hold do not grow in the middle of a turn.
+ */
+export function tableDiceSize(areaW, areaH, count) {
+  const n = Math.max(6, count || 0);
+  const sizes = TABLE_DICE.map((die) => {
+    const s = SCATTER_SIZES;
+    const preset = die >= s.desktop.die ? s.desktop : die >= s.phone.die ? s.phone : s.landscape;
+    return { die, labelW: preset.labelW, labelH: preset.labelH };
+  });
+  // Narrow tags are fine, a missing row of tags is not: drop it only when even the smallest dice need that.
+  for (const tags of [true, false]) {
+    for (const size of sizes) {
+      const box = boxFor(size.die, tags ? Math.round(size.labelW * 0.75) : 0, tags ? size.labelH : 0);
+      const grid = gridOf(areaW, areaH, box, padFor(size.die));
+      if (grid.cols > 0 && grid.rows > 0 && grid.cols * grid.rows >= n) return size;
+    }
+  }
+  return sizes[sizes.length - 1];
 }
 
 function overlaps(a, b, box) {
@@ -48,8 +82,7 @@ function tryRandom(count, areaW, areaH, die, box, pad) {
 function tryGrid(count, areaW, areaH, box, pad) {
   const cellW = box.w + GAP;
   const cellH = box.h + GAP;
-  const cols = Math.floor((areaW - 2 * pad + GAP) / cellW);
-  const rows = Math.floor((areaH - 2 * pad + GAP) / cellH);
+  const { cols, rows } = gridOf(areaW, areaH, box, pad);
   if (cols < 1 || rows < 1 || cols * rows < count) return null;
   const usedCols = Math.min(cols, count);
   const usedRows = Math.ceil(count / usedCols);
@@ -73,7 +106,7 @@ function tryGrid(count, areaW, areaH, box, pad) {
  */
 export function scatterPositions(count, areaW, areaH, size) {
   const die = size.die;
-  const pad = Math.round(die * 0.15);
+  const pad = padFor(die);
   const tries = [
     [size.labelW, size.labelH],
     [Math.max(die, Math.round(size.labelW * 0.75)), size.labelH],

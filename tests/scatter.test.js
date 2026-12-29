@@ -2,7 +2,7 @@
 // and everything stays on the table, for phone, desktop and cramped landscape sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scatterPositions, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
+import { scatterPositions, tableDiceSize, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
 
 const ROUNDS = 400;
 
@@ -69,4 +69,22 @@ test('a table too small for tags drops them but keeps dice apart when possible',
   const r = scatterPositions(6, 400, 70, SCATTER_SIZES.phone);
   assert.equal(r.positions.length, 6);
   assert.equal(r.labelH, 0);
+});
+
+// The table area left on real screens: Realme 8 and friends, small and narrow phones, sideways, desktop.
+test('tableDiceSize: dice fit any table with tags and stay easy to tap', () => {
+  for (const [w, h, atLeast] of [[344, 293, 64], [396, 413, 64], [328, 373, 64], [304, 196, 44], [380, 197, 52], [302, 160, 40], [700, 265, 72]]) {
+    const size = tableDiceSize(w, h, 6);
+    assert.ok(size.die >= atLeast, `${w}x${h}: dice are only ${size.die}px`);
+    check(w, h, tableDiceSize(w, h, 7), { expectTags: true });
+  }
+});
+
+test('tableDiceSize: fewer dice left on the table do not change their size', () => {
+  for (let count = 1; count <= 6; count++) assert.equal(tableDiceSize(344, 293, count).die, tableDiceSize(344, 293, 6).die);
+});
+
+test('tableDiceSize: a tiny table still gets a usable size', () => {
+  const size = tableDiceSize(300, 40, 6);
+  assert.ok(size.die >= 36 && size.labelW > 0);
 });

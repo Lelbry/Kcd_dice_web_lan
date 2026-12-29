@@ -7,7 +7,7 @@ import { DICE_ART } from './dice-art.js';
 import { scoreWithBadge, badgeStats, BADGES_MAP } from './engine/badges.js';
 import { renderBadgeLobby, renderBadgeBar, renderBadgeAction, renderBadgesReveal, badgeHistoryText, scoreBadge } from './badges.js';
 import { toggleInfoCard } from './infocard.js';
-import { scatterPositions, SCATTER_SIZES, MARKER_H } from './scatter.js';
+import { scatterPositions, tableDiceSize, MARKER_H } from './scatter.js';
 import { t } from './i18n.js';
 import { localizedDieName, localizedDieDesc, localizedDieShortName, localizedBadgeName, localizedBotName } from './i18n-catalog.js';
 
@@ -655,11 +655,11 @@ function renderDice(state, store) {
   const fx = store.badgeFx && store.badgeFx.until > Date.now() ? store.badgeFx : null;
 
   const areaRect = area.getBoundingClientRect();
-  const size = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? SCATTER_SIZES.landscape
-    : window.innerWidth <= 600 ? SCATTER_SIZES.phone : SCATTER_SIZES.desktop;
-  const dieSize = size.die;
   const areaW = areaRect.width || 300;
   const areaH = areaRect.height || 200;
+  const size = tableDiceSize(areaW, areaH, dice.length);
+  const dieSize = size.die;
+  area.style.setProperty('--die-size', `${dieSize}px`); // dice.css scales the pips and the padding with it
 
   // Re-scatter on a new roll or when the table changes size (rotation, phone/desktop switch).
   const diceKey = `${dice.join(',')}|${Math.round(areaW)}x${Math.round(areaH)}`;
