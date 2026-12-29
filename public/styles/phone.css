@@ -8,7 +8,6 @@
    No flex `gap` here, only margins and grid gaps: Chrome 74 has no flex gap. */
 
 .phone-only { display: none !important; }
-#app:not(.in-game) .sound-panel-tracks { display: none; }
 .sound-panel-tracks { justify-content: space-around; }
 .sound-panel-tracks > *:first-child { width: auto; margin: 0; }
 .sound-panel-tracks .icon { padding: 8px 18px; }
@@ -18,7 +17,23 @@
   .phone-only:not([hidden]) { display: block !important; }
 
   /* A fixed box is always as tall as the visible part of the page, with the address bar or without it. */
-  #app { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+  #app {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    --serif: "Noto Serif", Cambria, "Palatino Linotype", Georgia, serif;
+    --gold-hi: #f3dc9f;
+    --gold-lo: #8f6a26;
+    --foe: #e39a83;
+    /* Seams of the planks, then the grain. The middle of a plank runs through the centre. */
+    --planks: linear-gradient(rgba(20,10,4,0.75) 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 3px, transparent 3px)
+      50% calc(50% - 1px) / 100% 120px,
+      #4d3019 url("/img/table-wood.webp") 50% calc(50% + 60px);
+    --plank-gold: linear-gradient(180deg, #f3d88f, #d9b059 48%, #b58735);
+    --carved-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%230f0702' stroke-width='1.6'%3E%3Ccircle cx='50' cy='50' r='47'/%3E%3Ccircle cx='50' cy='50' r='42'/%3E%3Ccircle cx='50' cy='50' r='13'/%3E%3Cpath d='M50 8l8 28 28-22-22 28 28 8-28 8 22 28-28-22-8 28-8-28-28 22 22-28-28-8 28-8-22-28 28 22z'/%3E%3C/svg%3E");
+  }
 
   /* A window never leaves the screen: it scrolls inside, and «Новая игра» stays in sight */
   .modal .modal-inner { box-sizing: border-box; max-height: calc(100% - 16px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -26,21 +41,12 @@
 
   /* In a game the top bar makes room for the table. Only the sound panel stays, the menu opens it. */
   #app.in-game .topbar { height: 0; min-height: 0; padding: 0; border: 0; }
-  #app.in-game .topbar > *:not(.sound-panel) { display: none; }
-  #app.in-game .sound-panel { top: 48px; left: 10px; right: auto; margin: 0; border-color: #8f6a26; border-radius: 12px; }
+  #app.in-game .topbar > *:not(.sound-panel) { display: none !important; }
+  #app .sound-panel { top: 48px; left: 10px; right: auto; margin: 0; border-color: #8f6a26; border-radius: 12px; }
 
   #game {
-    --serif: "Noto Serif", Cambria, "Palatino Linotype", Georgia, serif;
-    --gold-hi: #f3dc9f;
-    --gold-lo: #8f6a26;
-    --foe: #e39a83;
     --star: 190px;
     --side-pad: 10px;
-    /* Seams of the planks, then the grain. The middle of a plank runs through the centre. */
-    --planks: linear-gradient(rgba(20,10,4,0.75) 2px, rgba(255,255,255,0.05) 2px, rgba(255,255,255,0.05) 3px, transparent 3px)
-      50% calc(50% - 1px) / 100% 120px,
-      #4d3019 url("/img/table-wood.webp") 50% calc(50% + 60px);
-    --plank-gold: linear-gradient(180deg, #f3d88f, #d9b059 48%, #b58735);
   }
   .phone-short #game { --star: 150px; }
 
@@ -92,6 +98,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .phone-menu-btn svg, .phone-menu svg { display: block; width: 100%; height: 100%; }
+  #app:not(.in-game) .phone-menu [data-action="surrender"], #app:not(.in-room) .phone-menu [data-action="leave"] { display: none; }
   .phone-menu { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: rgba(8,4,1,0.62); }
   .phone-menu-list {
     position: absolute;
@@ -191,7 +198,7 @@
     height: var(--star);
     margin: calc(var(--star) / -2) 0 0 calc(var(--star) / -2);
     opacity: 0.42;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%230f0702' stroke-width='1.6'%3E%3Ccircle cx='50' cy='50' r='47'/%3E%3Ccircle cx='50' cy='50' r='42'/%3E%3Ccircle cx='50' cy='50' r='13'/%3E%3Cpath d='M50 8l8 28 28-22-22 28 28 8-28 8 22 28-28-22-8 28-8-28-28 22 22-28-28-8 28-8-22-28 28 22z'/%3E%3C/svg%3E") 50% 50% / 100% 100% no-repeat;
+    background: var(--carved-star) 50% 50% / 100% 100% no-repeat;
     pointer-events: none;
   }
   #game .dice-area { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; }
