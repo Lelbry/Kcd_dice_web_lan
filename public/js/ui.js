@@ -516,6 +516,9 @@ function renderGame(state, store) {
   renderLog(state);
 }
 
+// The same phones as in main.css: no keyboard there, so no hints about keys.
+const phoneScreen = window.matchMedia('(max-width: 600px), (max-height: 500px) and (orientation: landscape)');
+
 function renderTurnIndicator(state, store) {
   const el = document.getElementById('turn-indicator');
   if (!el) return;
@@ -544,11 +547,11 @@ function renderTurnIndicator(state, store) {
     return;
   }
   if (isMine) {
-    const hint = state.turn && state.turn.awaitingFirstRoll ? t('turn.hint.space') : '';
+    const hint = state.turn && state.turn.awaitingFirstRoll && !phoneScreen.matches ? t('turn.hint.space') : '';
     textEl.textContent = `${t('turn.your_move')}${modeTag}${hint}`;
   } else {
     const oppName = nameOf(state, state.currentPlayerId);
-    const hint = state.turn && state.turn.diceOnTable && state.turn.diceOnTable.length ? t('turn.hint.inspect') : '';
+    const hint = state.turn && state.turn.diceOnTable && state.turn.diceOnTable.length && !phoneScreen.matches ? t('turn.hint.inspect') : '';
     textEl.textContent = `${t('turn.opponent_move', { name: oppName })}${modeTag}${hint}`;
   }
 }
@@ -589,6 +592,9 @@ function renderScorePanel(state, store) {
 
   const table = document.createElement('table');
   table.className = 'score-table';
+  const b1 = scoreBadge(state, store, p1);
+  const b2 = scoreBadge(state, store, p2);
+  if (b1 || b2) table.classList.add('with-badges');
   table.innerHTML = `
     <thead>
       <tr>
@@ -603,20 +609,18 @@ function renderScorePanel(state, store) {
         <td class="mid">${state.targetScore}</td>
         <td class="p2">${p2.totalScore}</td>
       </tr>
-      <tr>
+      <tr class="round-row">
         <td class="p1">${isP1Turn ? turn.roundScore || 0 : 0}</td>
         <td class="mid label">${escapeHtml(t('score.round'))}</td>
         <td class="p2">${isP2Turn ? turn.roundScore || 0 : 0}</td>
       </tr>
-      <tr>
+      <tr class="picked-row">
         <td class="p1">${isP1Turn ? p1SelScore : 0}</td>
         <td class="mid label">${escapeHtml(t('score.selected'))}</td>
         <td class="p2">${isP2Turn ? p2SelScore : 0}</td>
       </tr>
     </tbody>
   `;
-  const b1 = scoreBadge(state, store, p1);
-  const b2 = scoreBadge(state, store, p2);
   if (b1 || b2) {
     const row = document.createElement('tr');
     row.className = 'badge-row';
@@ -658,7 +662,7 @@ function renderDice(state, store) {
   if (turn.awaitingFirstRoll) {
     const hint = document.createElement('div');
     hint.className = 'turn-hint';
-    if (isMine) hint.textContent = t('turn.first.mine');
+    if (isMine) hint.textContent = t(phoneScreen.matches ? 'turn.first.mine_phone' : 'turn.first.mine');
     else hint.textContent = t('turn.first.opp', { name: nameOf(state, state.currentPlayerId) });
     area.appendChild(hint);
     return;

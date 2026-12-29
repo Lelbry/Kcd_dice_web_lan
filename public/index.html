@@ -229,15 +229,20 @@
         <div class="score-panel" id="score-panel"></div>
         <div class="actions-panel" id="actions-panel">
           <button class="action-btn" data-action="roll">
+            <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g fill="currentColor" stroke="none"><circle cx="8.7" cy="8.7" r="1.5"/><circle cx="15.3" cy="8.7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.7" cy="15.3" r="1.5"/><circle cx="15.3" cy="15.3" r="1.5"/></g></svg></span>
             <span class="label" data-i18n="action.roll">Бросить кости</span>
             <span class="hotkey">SPACE</span>
           </button>
           <button class="action-btn primary" data-action="score-and-roll" hidden>
+            <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g fill="currentColor" stroke="none"><circle cx="8.7" cy="8.7" r="1.5"/><circle cx="15.3" cy="8.7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.7" cy="15.3" r="1.5"/><circle cx="15.3" cy="15.3" r="1.5"/></g></svg></span>
             <span class="label" data-i18n="action.score_roll">Записать и продолжить</span>
+            <span class="act-title" data-i18n="action.phone.more">Записать и бросить&nbsp;ещё</span>
             <span class="hotkey">F</span>
           </button>
           <button class="action-btn" data-action="score-and-bank" hidden>
+            <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
             <span class="label" data-i18n="action.score_bank">Записать и закончить ход</span>
+            <span class="act-title" data-i18n="action.phone.bank">Записать и закончить</span>
             <span class="hotkey">Q</span>
           </button>
           <button class="action-btn badge-action" data-action="badge" hidden>
@@ -245,10 +250,12 @@
             <span class="hotkey">B</span>
           </button>
           <button class="action-btn ghost" data-action="help">
+            <span class="act-icon" aria-hidden="true">?</span>
             <span class="label" data-i18n="action.help">Помощь</span>
             <span class="hotkey">T</span>
           </button>
           <button class="action-btn danger" data-action="surrender" hidden>
+            <span class="act-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg></span>
             <span class="label" data-i18n="action.surrender">Сдаться</span>
           </button>
         </div>
