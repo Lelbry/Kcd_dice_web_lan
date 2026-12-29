@@ -24,6 +24,9 @@ export function boxFor(die, labelW, labelH) {
   return { w, h: die + MARKER_H + labelH, offsetX: (die - w) / 2 };
 }
 
+// The narrowest tag that still reads well.
+const narrowTag = (size) => Math.max(size.die, Math.round(size.labelW * 0.75));
+
 const padFor = (die) => Math.round(die * 0.15);
 
 function gridOf(areaW, areaH, box, pad) {
@@ -47,7 +50,7 @@ export function tableDiceSize(areaW, areaH, count) {
   // Narrow tags are fine, a missing row of tags is not: drop it only when even the smallest dice need that.
   for (const tags of [true, false]) {
     for (const size of sizes) {
-      const box = boxFor(size.die, tags ? Math.round(size.labelW * 0.75) : 0, tags ? size.labelH : 0);
+      const box = boxFor(size.die, tags ? narrowTag(size) : 0, tags ? size.labelH : 0);
       const grid = gridOf(areaW, areaH, box, padFor(size.die));
       if (grid.cols > 0 && grid.rows > 0 && grid.cols * grid.rows >= n) return size;
     }
@@ -100,8 +103,20 @@ function tryGrid(count, areaW, areaH, box, pad) {
   }));
 }
 
+// Can a scatter made for another table size stay as it is? Yes if the dice keep their size, the tags are
+// wide enough and every box is still inside, so a small change (a phone's address bar hiding) does not
+// make the dice jump.
+export function scatterFits(scatter, areaW, areaH, size) {
+  if (scatter.die !== size.die || scatter.labelH !== size.labelH || scatter.labelW < narrowTag(size)) return false;
+  const box = boxFor(size.die, scatter.labelW, scatter.labelH);
+  return scatter.positions.every((p) => {
+    const left = p.x + box.offsetX;
+    return left >= 0 && p.y >= 0 && left + box.w <= areaW && p.y + box.h <= areaH;
+  });
+}
+
 /**
- * Returns { positions: [{x, y, rot}], labelW, labelH }: die top-left corners and the tag size that fits.
+ * Returns { positions: [{x, y, rot}], die, labelW, labelH }: die top-left corners and the tag size that fits.
  * labelH 0 means there is no room for tags under the dice.
  */
 export function scatterPositions(count, areaW, areaH, size) {
@@ -109,18 +124,18 @@ export function scatterPositions(count, areaW, areaH, size) {
   const pad = padFor(die);
   const tries = [
     [size.labelW, size.labelH],
-    [Math.max(die, Math.round(size.labelW * 0.75)), size.labelH],
+    [narrowTag(size), size.labelH],
     [die, size.labelH],
     [die, 0],
   ];
   for (const [labelW, labelH] of tries) {
     const box = boxFor(die, labelW, labelH);
     const pos = tryRandom(count, areaW, areaH, die, box, pad) || tryGrid(count, areaW, areaH, box, pad);
-    if (pos) return { positions: pos.map((p) => ({ x: p.x, y: p.y, rot: (Math.random() - 0.5) * 24 })), labelW, labelH };
+    if (pos) return { positions: pos.map((p) => ({ x: p.x, y: p.y, rot: (Math.random() - 0.5) * 24 })), die, labelW, labelH };
   }
   // A table this small cannot hold the dice apart: line them up and let them touch.
   const step = Math.max(0, (areaW - die) / Math.max(1, count - 1));
   const positions = [];
   for (let i = 0; i < count; i++) positions.push({ x: Math.min(i * step, areaW - die), y: Math.max(0, (areaH - die) / 2), rot: 0 });
-  return { positions, labelW: die, labelH: 0 };
+  return { positions, die, labelW: die, labelH: 0 };
 }

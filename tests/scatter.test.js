@@ -2,7 +2,7 @@
 // and everything stays on the table, for phone, desktop and cramped landscape sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scatterPositions, tableDiceSize, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
+import { scatterPositions, scatterFits, tableDiceSize, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
 
 const ROUNDS = 400;
 
@@ -87,4 +87,31 @@ test('tableDiceSize: fewer dice left on the table do not change their size', () 
 test('tableDiceSize: a tiny table still gets a usable size', () => {
   const size = tableDiceSize(300, 40, 6);
   assert.ok(size.die >= 36 && size.labelW > 0);
+});
+
+test('scatterFits: a scatter stays on a slightly different table, not on one it would hang off', () => {
+  const desktop = SCATTER_SIZES.desktop;
+  const phone = SCATTER_SIZES.phone;
+  for (let round = 0; round < ROUNDS; round++) {
+    const r = scatterPositions(6, 359, 300, phone);
+    assert.ok(scatterFits(r, 359, 300, phone));
+    assert.ok(scatterFits(r, 359, 356, phone), 'the table only grew');
+    assert.ok(!scatterFits(r, 200, 300, phone), 'six dice cannot fit a table this narrow');
+    assert.ok(!scatterFits(scatterPositions(6, 700, 300, desktop), 359, 300, phone), 'other die size');
+  }
+  const cramped = scatterPositions(6, 400, 70, phone);
+  assert.ok(!scatterFits(cramped, 400, 300, phone), 'tags get their room back on a bigger table');
+});
+
+test('scatterFits: dice that change size get a new scatter even when their tags stay the same', () => {
+  const small = { die: 52, labelW: 92, labelH: 16 };
+  const big = { die: 64, labelW: 92, labelH: 16 };
+  assert.ok(!scatterFits(scatterPositions(6, 360, 300, small), 360, 420, big));
+});
+
+test('scatterFits: big dice with narrow tags stay put when the table only grows a little', () => {
+  const size = tableDiceSize(344, 293, 6);
+  const r = scatterPositions(6, 344, 293, size);
+  assert.ok(r.labelW < size.labelW, 'the tags are narrowed on this table');
+  assert.ok(scatterFits(r, 344, 310, size));
 });

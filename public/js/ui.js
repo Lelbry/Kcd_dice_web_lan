@@ -7,7 +7,7 @@ import { DICE_ART } from './dice-art.js';
 import { scoreWithBadge, badgeStats, BADGES_MAP } from './engine/badges.js';
 import { renderBadgeLobby, renderBadgeBar, renderBadgeAction, renderBadgesReveal, badgeHistoryText, scoreBadge } from './badges.js';
 import { toggleInfoCard } from './infocard.js';
-import { scatterPositions, tableDiceSize, MARKER_H } from './scatter.js';
+import { scatterPositions, scatterFits, tableDiceSize, MARKER_H } from './scatter.js';
 import { t } from './i18n.js';
 import { localizedDieName, localizedDieDesc, localizedDieShortName, localizedBadgeName, localizedBotName } from './i18n-catalog.js';
 
@@ -633,6 +633,20 @@ export function shortDieName(dt) {
   return localizedDieShortName(dt);
 }
 
+function tableSizeKey(rect) {
+  return `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+}
+
+// After a window resize: put the dice back on the table without a new roll. Selection and tags come
+// from the store. A roll in progress is left alone: its last render measures the table itself.
+export function relayoutDice(store) {
+  const area = document.getElementById('dice-area');
+  if (!store.state || store.rolling || !area._scatter) return;
+  const rect = area.getBoundingClientRect();
+  if (!rect.width || area._scatterArea === tableSizeKey(rect)) return;
+  renderDice(store.state, store);
+}
+
 function renderDice(state, store) {
   const area = document.getElementById('dice-area');
   area.innerHTML = '';
@@ -661,12 +675,15 @@ function renderDice(state, store) {
   const dieSize = size.die;
   area.style.setProperty('--die-size', `${dieSize}px`); // dice.css scales the pips and the padding with it
 
-  // Re-scatter on a new roll or when the table changes size (rotation, phone/desktop switch).
-  const diceKey = `${dice.join(',')}|${Math.round(areaW)}x${Math.round(areaH)}`;
-  if (!area._scatter || area._scatterKey !== diceKey) {
-    area._scatterKey = diceKey;
+  // Re-scatter on a new roll, or when the table changes size and the dice no longer fit it.
+  const diceKey = dice.join(',');
+  const areaKey = tableSizeKey(areaRect);
+  const sameDice = area._scatter && area._scatterKey === diceKey;
+  if (!sameDice || (area._scatterArea !== areaKey && !scatterFits(area._scatter, areaW, areaH, size))) {
     area._scatter = scatterPositions(dice.length, areaW, areaH, size);
   }
+  area._scatterKey = diceKey;
+  area._scatterArea = areaKey;
   const scatter = area._scatter;
   const showLabels = isMine && !store.rolling && !blocked && scatter.labelH > 0;
   preloadDiceArt(diceTypeIds);
