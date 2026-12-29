@@ -436,3 +436,79 @@ test('Might: armed before the roll, the turn is played with seven dice', async (
   else await expect(burned).toContainText('Бляха силы сгорела');
   expect(errors).toEqual([]);
 });
+
+// Every die on the table with its box relative to the table, plus what is selected and labelled.
+async function tableLayout(page) {
+  return page.evaluate(() => {
+    const area = document.getElementById('dice-area').getBoundingClientRect();
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      // Rotation grows the bounding box, so compare centres and the untilted size.
+      const cx = (r.left + r.right) / 2 - area.left;
+      const cy = (r.top + r.bottom) / 2 - area.top;
+      return { l: cx - el.offsetWidth / 2, r: cx + el.offsetWidth / 2, t: cy - el.offsetHeight / 2, b: cy + el.offsetHeight / 2 };
+    };
+    const inside = (b) => b.l >= -1 && b.t >= -1 && b.r <= area.width + 1 && b.b <= area.height + 1;
+    const dice = [...document.querySelectorAll('#dice-area .die')];
+    const labels = [...document.querySelectorAll('#dice-area .die-label')];
+    return {
+      width: Math.round(area.width),
+      values: dice.map((d) => d.dataset.value).join(','),
+      selected: dice.filter((d) => d.classList.contains('selected')).map((d) => d.dataset.idx).join(','),
+      labels: labels.map((l) => l.textContent),
+      rolling: dice.some((d) => d.classList.contains('rolling')),
+      outside: dice.concat(labels).filter((el) => !inside(box(el))).length,
+      positions: dice.map((d) => `${d.style.left};${d.style.top}`).join('|'),
+    };
+  });
+}
+
+test('resizing the window keeps the dice on the table, with their selection and labels', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1211, height: 800 });
+  await openLobbyWithBot(page, 'pocket');
+  await page.locator('#ready-btn').click();
+  await expect(page.locator('#game')).toBeVisible();
+
+  // Wait for my own roll with something to select (the bot may start, a roll may be a farkle).
+  await expect(async () => {
+    const roll = page.locator('#actions-panel [data-action="roll"]');
+    if (await roll.isEnabled()) await roll.click();
+    expect(await selectScoringDice(page)).toBeGreaterThan(0);
+  }).toPass({ timeout: 90_000, intervals: [500] });
+
+  const before = await tableLayout(page);
+  expect(before.outside).toBe(0);
+  expect(before.labels.length).toBeGreaterThan(0);
+
+  for (const [width, height] of [[375, 812], [812, 375], [1211, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await tableLayout(page)).outside, { message: `dice off the table at ${width}x${height}`, timeout: 3000 }).toBe(0);
+    await page.waitForTimeout(400);
+    const after = await tableLayout(page);
+    expect(after.outside).toBe(0);
+    expect(after.values).toBe(before.values);
+    expect(after.selected).toBe(before.selected);
+    expect(after.rolling).toBe(false);
+    if (width !== 812) expect(after.labels).toEqual(before.labels);
+  }
+
+  // The phone's address bar hides and the table grows a little: dice that still fit stay put.
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.waitForTimeout(400);
+  const barShown = await tableLayout(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(400);
+  expect((await tableLayout(page)).positions).toBe(barShown.positions);
+
+  // Resize in the middle of the roll animation: it runs on, then the dice land on the new table.
+  await page.setViewportSize({ width: 1211, height: 800 });
+  await page.waitForTimeout(400);
+  await page.locator('#actions-panel [data-action="score-and-roll"]').click();
+  await expect(page.locator('#dice-area .die.rolling').first()).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(500);
+  expect((await tableLayout(page)).rolling).toBe(true);
+  await expect.poll(async () => (await tableLayout(page)).rolling, { timeout: 5000 }).toBe(false);
+  expect((await tableLayout(page)).outside).toBe(0);
+});

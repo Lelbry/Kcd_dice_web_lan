@@ -67,6 +67,17 @@ function tryGrid(count, areaW, areaH, box, pad) {
   }));
 }
 
+// Can a scatter made for another table size stay as it is? Yes if it had full-size tags and every box
+// is still inside, so a small change (a phone's address bar hiding) does not make the dice jump.
+export function scatterFits(scatter, areaW, areaH, size) {
+  if (scatter.labelW !== size.labelW || scatter.labelH !== size.labelH) return false;
+  const box = boxFor(size.die, scatter.labelW, scatter.labelH);
+  return scatter.positions.every((p) => {
+    const left = p.x + box.offsetX;
+    return left >= 0 && p.y >= 0 && left + box.w <= areaW && p.y + box.h <= areaH;
+  });
+}
+
 /**
  * Returns { positions: [{x, y, rot}], labelW, labelH }: die top-left corners and the tag size that fits.
  * labelH 0 means there is no room for tags under the dice.

@@ -2,7 +2,7 @@
 // and everything stays on the table, for phone, desktop and cramped landscape sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scatterPositions, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
+import { scatterPositions, scatterFits, SCATTER_SIZES, MARKER_H } from '../public/js/scatter.js';
 
 const ROUNDS = 400;
 
@@ -69,4 +69,18 @@ test('a table too small for tags drops them but keeps dice apart when possible',
   const r = scatterPositions(6, 400, 70, SCATTER_SIZES.phone);
   assert.equal(r.positions.length, 6);
   assert.equal(r.labelH, 0);
+});
+
+test('scatterFits: a scatter stays on a slightly different table, not on one it would hang off', () => {
+  const desktop = SCATTER_SIZES.desktop;
+  const phone = SCATTER_SIZES.phone;
+  for (let round = 0; round < ROUNDS; round++) {
+    const r = scatterPositions(6, 359, 300, phone);
+    assert.ok(scatterFits(r, 359, 300, phone));
+    assert.ok(scatterFits(r, 359, 356, phone), 'the table only grew');
+    assert.ok(!scatterFits(r, 200, 300, phone), 'six dice cannot fit a table this narrow');
+    assert.ok(!scatterFits(scatterPositions(6, 700, 300, desktop), 359, 300, phone), 'other die size');
+  }
+  const cramped = scatterPositions(6, 400, 70, phone);
+  assert.ok(!scatterFits(cramped, 400, 300, phone), 'tags get their room back on a bigger table');
 });

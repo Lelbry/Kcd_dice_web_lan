@@ -1,6 +1,6 @@
 import { Net } from './net.js';
 import { Store } from './state.js';
-import { render, showOverlay } from './ui.js';
+import { render, relayoutDice, showOverlay } from './ui.js';
 import { openBadgePicker, activationState, renderBadgeHelp } from './badges.js';
 import { BADGES_MAP } from './engine/badges.js';
 import { hideInfoCard } from './infocard.js';
@@ -245,6 +245,14 @@ function handleEvent(ev) {
 }
 
 store.subscribe(() => render(store, lobbyCode));
+
+// Rotation or a new window width: move the dice once the size settles, not on every pixel.
+const RELAYOUT_DELAY_MS = 150;
+let relayoutTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(relayoutTimer);
+  relayoutTimer = setTimeout(() => relayoutDice(store), RELAYOUT_DELAY_MS);
+});
 
 onLangChange(() => {
   applyI18n();
