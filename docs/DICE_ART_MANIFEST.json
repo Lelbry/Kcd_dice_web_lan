@@ -5,321 +5,321 @@
       "status": "ready",
       "icon": "Die_g",
       "notes": "Очень тёмное дерево, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #70503f, #40302a)"},
-      "frame": {"color":"#1d1718"},
-      "pips": {"style":"carved","fill":["#1f1312","#0e0808"],"ring":"rgba(255,226,200,0.45)","ringWidth":1}
+      "background": {"css":"linear-gradient(160deg, #7d6457, #553d31)"},
+      "frame": {"color":"#2f221b"},
+      "pips": {"style":"carved","fill":["#32241d","#1d1511"],"ring":"rgba(255,226,200,0.45)","ringWidth":1}
     },
     "antioch": {
       "status": "ready",
       "icon": "Die_q",
       "notes": "Золотисто-жёлтая, точки вырезаны в тон.",
-      "background": {"css":"linear-gradient(160deg, #f8d383, #c58f24)"},
-      "frame": {"color":"#8a6010","glow":"rgba(248,211,131,0.5)"},
-      "pips": {"style":"carved","fill":["#8a5f12","#573a06"]}
+      "background": {"css":"linear-gradient(145deg, #ffe17b, #fac25b 45%, #cd9f4b)"},
+      "frame": {"color":"#705729","glow":"rgba(251,203,114,0.5)"},
+      "pips": {"style":"carved","fill":["#785d2c","#463619"]}
     },
     "painted": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247","glow":"rgba(79,135,171,0.5)"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #69879f, #425f75)"},
+      "frame": {"color":"#243440","glow":"rgba(105,135,159,0.5)"},
+      "pips": {"style":"flat","fill":["#dbdfdc","#bec5bf"]}
     },
     "lucky": {
       "status": "ready",
       "icon": "Die_j",
       "notes": "Светло-серая, почти серебристая, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #dcdbd6, #8f969b)"},
-      "frame": {"color":"#555a5f","glow":"rgba(220,219,214,0.5)"},
-      "pips": {"style":"carved","fill":["#5f666b","#363c40"]}
+      "background": {"css":"linear-gradient(145deg, #d6dce3, #b9c0c6 45%, #989da2)"},
+      "frame": {"color":"#535659","glow":"rgba(195,201,206,0.5)"},
+      "pips": {"style":"carved","fill":["#595c5f","#343637"]}
     },
     "sad_trickster": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247","glow":"rgba(79,135,171,0.5)"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #6b8aa1, #446278)"},
+      "frame": {"color":"#253642","glow":"rgba(107,138,161,0.5)"},
+      "pips": {"style":"flat","fill":["#d9ddda","#bac1bb"]}
     },
     "charioteer": {
       "status": "ready",
       "icon": "Die_a",
-      "notes": "Серо-голубой камень с тёплым светлым верхом, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #b4b8b2, #717e86)"},
-      "frame": {"color":"#3e474c","glow":"rgba(180,184,178,0.5)"},
-      "pips": {"style":"carved","fill":["#4a5459","#2b3338"]}
+      "notes": "Тёплый серо-бежевый камень с пятнами и сколами, точки вырезаны.",
+      "background": {"css":"linear-gradient(160deg, #b2ac9d, #878274)"},
+      "frame": {"color":"#4a473f","glow":"rgba(178,172,157,0.5)"},
+      "pips": {"style":"carved","fill":["#4f4c44","#2e2c27"]}
     },
     "even": {
       "status": "ready",
       "icon": "Die_i",
       "notes": "Жёлтая кость, точки вырезаны в тон.",
-      "background": {"css":"linear-gradient(160deg, #f3e19f, #b8a562)"},
-      "frame": {"color":"#86733d","glow":"rgba(243,225,159,0.5)"},
-      "pips": {"style":"carved","fill":["#8a753a","#5a4a1e"]}
+      "background": {"css":"linear-gradient(145deg, #fff8bc, #ead79c 45%, #c0b080)"},
+      "frame": {"color":"#696146","glow":"rgba(237,221,170,0.5)"},
+      "pips": {"style":"carved","fill":["#70674b","#423c2c"]}
     },
     "odd": {
       "status": "ready",
       "icon": "Die_k",
       "notes": "Розовато-коричневая, как обожжённая глина, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #d6b3a2, #906c5e)"},
-      "frame": {"color":"#5a3c30","glow":"rgba(214,179,162,0.5)"},
-      "pips": {"style":"carved","fill":["#69463a","#40261d"]}
+      "background": {"css":"linear-gradient(145deg, #d7a68e, #bd8e76 45%, #9b7461)"},
+      "frame": {"color":"#554035","glow":"rgba(198,158,137,0.5)"},
+      "pips": {"style":"carved","fill":["#5b4439","#352821"]}
     },
     "loaded": {
       "status": "ready",
       "icon": "Die_e",
       "notes": "Желтовато-бежевая кость, точки мелкие и тёмные.",
-      "background": {"css":"linear-gradient(160deg, #e0b683, #a8926c)"},
-      "frame": {"color":"#544f45","glow":"rgba(224,182,131,0.5)"},
-      "pips": {"style":"flat","fill":["#4a3826","#2a1e12"],"size":60}
+      "background": {"css":"linear-gradient(160deg, #d9b48a, #ad8a62)"},
+      "frame": {"color":"#5f4c36","glow":"rgba(217,180,138,0.5)"},
+      "pips": {"style":"flat","fill":["#3f3223","#251d15"],"size":60}
     },
     "shrewd_cheat": {
       "status": "ready",
       "icon": "Die_f",
       "notes": "Светлая кость, точки мелкие и тёмные.",
-      "background": {"css":"linear-gradient(160deg, #f3d3a8, #b8aa8f)"},
-      "frame": {"color":"#63625e","glow":"rgba(243,211,168,0.5)"},
-      "pips": {"style":"flat","fill":["#4a3c2c","#2a2018"],"size":60}
+      "background": {"css":"linear-gradient(160deg, #ebceac, #bea282)"},
+      "frame": {"color":"#685947","glow":"rgba(235,206,172,0.5)"},
+      "pips": {"style":"flat","fill":["#4d4135","#2d261f"],"size":60}
     },
     "unbalanced": {
       "status": "ready",
       "icon": "Die_b",
-      "notes": "Серо-зелёный камень с желтоватыми потёртостями, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #a4a68f, #5b6862)"},
-      "frame": {"color":"#323936","glow":"rgba(164,166,143,0.5)"},
-      "pips": {"style":"carved","fill":["#3b4540","#1f2623"]}
+      "notes": "Оливково-серый камень с тёмными пятнами и сколами, точки вырезаны.",
+      "background": {"css":"linear-gradient(160deg, #9a978b, #716e62)"},
+      "frame": {"color":"#3e3c36","glow":"rgba(154,151,139,0.5)"},
+      "pips": {"style":"carved","fill":["#42403a","#272622"]}
     },
     "diminishing": {
       "status": "ready",
       "icon": "Die_p",
-      "notes": "Синяя, приглушённая, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #8698b6, #43587d)"},
-      "frame": {"color":"#2f3f59","glow":"rgba(134,152,182,0.5)"},
-      "pips": {"style":"carved","fill":["#2a3b5a","#162238"]}
+      "notes": "Светлый серо-голубой камень с пятнами, точки вырезаны в тон. Размер обычный: в игре она не меньше остальных.",
+      "background": {"css":"linear-gradient(160deg, #a0acbd, #768292)"},
+      "frame": {"color":"#414850","glow":"rgba(160,172,189,0.5)"},
+      "pips": {"style":"carved","fill":["#454c55","#282d32"]}
     },
     "unlucky": {
       "status": "ready",
       "icon": "Die_e",
       "notes": "Желтовато-бежевая кость, точки мелкие и тёмные.",
-      "background": {"css":"linear-gradient(160deg, #e0b683, #a8926c)"},
-      "frame": {"color":"#544f45","glow":"rgba(224,182,131,0.5)"},
-      "pips": {"style":"flat","fill":["#4a3826","#2a1e12"],"size":60}
+      "background": {"css":"linear-gradient(160deg, #d9b48a, #ad8a62)"},
+      "frame": {"color":"#5f4c36","glow":"rgba(217,180,138,0.5)"},
+      "pips": {"style":"flat","fill":["#3f3223","#251d15"],"size":60}
     },
     "stripping": {
       "status": "ready",
       "icon": "Die_o",
-      "notes": "Бледно-голубая со светлым верхом, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #d6dde6, #7b90b4)"},
-      "frame": {"color":"#495975","glow":"rgba(214,221,230,0.5)"},
-      "pips": {"style":"carved","fill":["#4a5d82","#2b3a58"]}
+      "notes": "Бледно-голубой камень с пятнами, точки вырезаны.",
+      "background": {"css":"linear-gradient(160deg, #b2bdcf, #8892a3)"},
+      "frame": {"color":"#4b505a","glow":"rgba(178,189,207,0.5)"},
+      "pips": {"style":"carved","fill":["#505560","#2e3238"]}
     },
     "holy_trinity": {
       "status": "ready",
       "icon": "Die_g",
       "notes": "Очень тёмное дерево, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #70503f, #40302a)"},
-      "frame": {"color":"#1d1718","glow":"rgba(112,80,63,0.5)"},
-      "pips": {"style":"carved","fill":["#1f1312","#0e0808"],"ring":"rgba(255,226,200,0.45)","ringWidth":1}
+      "background": {"css":"linear-gradient(160deg, #7d6457, #553d31)"},
+      "frame": {"color":"#2f221b","glow":"rgba(125,100,87,0.5)"},
+      "pips": {"style":"carved","fill":["#32241d","#1d1511"],"ring":"rgba(255,226,200,0.45)","ringWidth":1}
     },
     "lu": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247","glow":"rgba(79,135,171,0.5)"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #69879f, #425f75)"},
+      "frame": {"color":"#243440","glow":"rgba(105,135,159,0.5)"},
+      "pips": {"style":"flat","fill":["#dbdfdc","#bec5bf"]}
     },
     "qi": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247","glow":"rgba(79,135,171,0.5)"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #69879f, #425f75)"},
+      "frame": {"color":"#243440","glow":"rgba(105,135,159,0.5)"},
+      "pips": {"style":"flat","fill":["#dbdfdc","#bec5bf"]}
     },
     "fer": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247","glow":"rgba(79,135,171,0.5)"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #69879f, #425f75)"},
+      "frame": {"color":"#243440","glow":"rgba(105,135,159,0.5)"},
+      "pips": {"style":"flat","fill":["#dbdfdc","#bec5bf"]}
     },
     "royal": {
       "status": "ready",
       "icon": "Die_q",
       "notes": "Золотисто-жёлтая, точки вырезаны в тон.",
-      "background": {"css":"linear-gradient(160deg, #f8d383, #c58f24)"},
-      "frame": {"color":"#8a6010","glow":"rgba(248,211,131,0.5)"},
-      "pips": {"style":"carved","fill":["#8a5f12","#573a06"]}
+      "background": {"css":"linear-gradient(145deg, #ffe17b, #fac25b 45%, #cd9f4b)"},
+      "frame": {"color":"#705729","glow":"rgba(251,203,114,0.5)"},
+      "pips": {"style":"carved","fill":["#785d2c","#463619"]}
     },
     "mathematician": {
       "status": "ready",
       "icon": "Die_j",
       "notes": "Светло-серая, почти серебристая, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #dcdbd6, #8f969b)"},
-      "frame": {"color":"#555a5f","glow":"rgba(220,219,214,0.5)"},
-      "pips": {"style":"carved","fill":["#5f666b","#363c40"]}
+      "background": {"css":"linear-gradient(145deg, #d6dce3, #b9c0c6 45%, #989da2)"},
+      "frame": {"color":"#535659","glow":"rgba(195,201,206,0.5)"},
+      "pips": {"style":"carved","fill":["#595c5f","#343637"]}
     },
     "triple": {
       "status": "ready",
       "icon": "Die_h",
       "notes": "Коричневое дерево с волокнами, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #93694c, #4f3c2e)"},
-      "frame": {"color":"#322922","glow":"rgba(147,105,76,0.5)"},
-      "pips": {"style":"carved","fill":["#33241a","#1a110b"]}
+      "background": {"css":"linear-gradient(160deg, #9d7d65, #74553e)"},
+      "frame": {"color":"#3f2f22","glow":"rgba(157,125,101,0.5)"},
+      "pips": {"style":"carved","fill":["#443224","#271d15"]}
     },
     "aranki": {
       "status": "ready",
       "icon": "Die_f",
       "notes": "Светлая кость, точки мелкие и тёмные.",
-      "background": {"css":"linear-gradient(160deg, #f3d3a8, #b8aa8f)"},
-      "frame": {"color":"#63625e","glow":"rgba(243,211,168,0.5)"},
-      "pips": {"style":"flat","fill":["#4a3c2c","#2a2018"],"size":60}
+      "background": {"css":"linear-gradient(160deg, #ebceac, #bea282)"},
+      "frame": {"color":"#685947","glow":"rgba(235,206,172,0.5)"},
+      "pips": {"style":"flat","fill":["#4d4135","#2d261f"],"size":60}
     },
     "greasy": {
       "status": "ready",
       "icon": "Die_l",
       "notes": "Кирпично-красная, точки вырезаны. Можно добавить слабый жирный блеск.",
-      "background": {"css":"linear-gradient(160deg, #c46a4e, #6f3529)"},
-      "frame": {"color":"#442923","glow":"rgba(196,106,78,0.5)"},
-      "pips": {"style":"carved","fill":["#431d15","#260d08"]}
+      "background": {"css":"linear-gradient(160deg, #c27e64, #97563d)"},
+      "frame": {"color":"#532f22","glow":"rgba(194,126,100,0.5)"},
+      "pips": {"style":"carved","fill":["#583224","#341d15"]}
     },
     "dirty": {
       "status": "ready",
       "icon": "Die_c",
       "notes": "Тёмно-зелёная краска, точки жёлтые. Можно добавить следы грязи по краям.",
-      "background": {"css":"linear-gradient(160deg, #4f6a33, #2c3d1c)"},
-      "frame": {"color":"#1a2612","glow":"rgba(79,106,51,0.5)"},
-      "pips": {"style":"flat","fill":["#e2d03a","#ab9718"]}
+      "background": {"css":"linear-gradient(160deg, #6b7f50, #44572b)"},
+      "frame": {"color":"#253017","glow":"rgba(107,127,80,0.5)"},
+      "pips": {"style":"flat","fill":["#d4ba51","#ad942a"]}
     },
     "grozav_lucky": {
       "status": "ready",
       "icon": "Die_m",
       "notes": "Медно-коричневая, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #cf8f67, #6f5341)"},
-      "frame": {"color":"#48372e","glow":"rgba(207,143,103,0.5)"},
-      "pips": {"style":"carved","fill":["#3f2c21","#231711"]}
+      "background": {"css":"linear-gradient(160deg, #c59274, #9a694c)"},
+      "frame": {"color":"#553a2a","glow":"rgba(197,146,116,0.5)"},
+      "pips": {"style":"carved","fill":["#5a3d2d","#35241a"]}
     },
     "swindler": {
       "status": "ready",
       "icon": "Die_d",
-      "notes": "Холодный серо-синий камень, грубая неровная поверхность, крупные вырезанные точки.",
-      "background": {"css":"linear-gradient(160deg, #b0b3ae, #61717d)"},
-      "frame": {"color":"#3d4750","glow":"rgba(176,179,174,0.5)"},
-      "pips": {"style":"carved","fill":["#434f58","#262f36"]}
+      "notes": "Серый, чуть тёплый камень с тёмными оспинами, крупные вырезанные точки.",
+      "background": {"css":"linear-gradient(160deg, #acaca5, #82827b)"},
+      "frame": {"color":"#484744","glow":"rgba(172,172,165,0.5)"},
+      "pips": {"style":"carved","fill":["#4c4c48","#2d2c2a"]}
     },
     "lucky_alt": {
       "status": "ready",
       "icon": "Die_o",
-      "notes": "Бледно-голубая со светлым верхом, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #d6dde6, #7b90b4)"},
-      "frame": {"color":"#495975","glow":"rgba(214,221,230,0.5)"},
-      "pips": {"style":"carved","fill":["#4a5d82","#2b3a58"]}
+      "notes": "Бледно-голубой камень с пятнами, точки вырезаны.",
+      "background": {"css":"linear-gradient(160deg, #b2bdcf, #8892a3)"},
+      "frame": {"color":"#4b505a","glow":"rgba(178,189,207,0.5)"},
+      "pips": {"style":"carved","fill":["#505560","#2e3238"]}
     },
     "pie": {
       "status": "ready",
       "icon": "Die_k",
       "notes": "Розовато-коричневая, как обожжённая глина, точки вырезаны. Пирога на игровой иконке нет.",
-      "background": {"css":"linear-gradient(160deg, #d6b3a2, #906c5e)"},
-      "frame": {"color":"#5a3c30","glow":"rgba(214,179,162,0.5)"},
-      "pips": {"style":"carved","fill":["#69463a","#40261d"]}
+      "background": {"css":"linear-gradient(145deg, #d7a68e, #bd8e76 45%, #9b7461)"},
+      "frame": {"color":"#554035","glow":"rgba(198,158,137,0.5)"},
+      "pips": {"style":"carved","fill":["#5b4439","#352821"]}
     },
     "unlucky_alt": {
       "status": "ready",
       "icon": "Die_c",
       "notes": "Тёмно-зелёная краска, точки жёлтые.",
-      "background": {"css":"linear-gradient(160deg, #4f6a33, #2c3d1c)"},
-      "frame": {"color":"#1a2612","glow":"rgba(79,106,51,0.5)"},
-      "pips": {"style":"flat","fill":["#e2d03a","#ab9718"]}
+      "background": {"css":"linear-gradient(160deg, #6b7f50, #44572b)"},
+      "frame": {"color":"#253017","glow":"rgba(107,127,80,0.5)"},
+      "pips": {"style":"flat","fill":["#d4ba51","#ad942a"]}
     },
     "pearl": {
       "status": "ready",
       "icon": "ProblemovejParchant_pearlDice",
       "notes": "Розово-сиреневый перламутр с переливом, скруглённая, точки чёрные.",
-      "background": {"css":"linear-gradient(160deg, #f6cbdb, #8c74a3)"},
-      "frame": {"color":"#4e3a55","glow":"rgba(246,203,219,0.5)"},
-      "pips": {"style":"flat","fill":["#3a2c3c","#191019"]}
+      "background": {"css":"linear-gradient(145deg, #ecb9d2, #caaac8 50%, #b5a4c8)"},
+      "frame": {"color":"#5b4c5a","glow":"rgba(209,182,208,0.5)"},
+      "pips": {"style":"flat","fill":["#33302e","#141311"]}
     },
     "kingdom_heaven": {
       "status": "draft",
       "icon": "Die_kcd",
-      "notes": "Тёплая серо-бежевая кость, сильно скруглённая, точки чёрные (цвет снят со скриншота из игры, иконка голубее). На единице тёмный знак: корона, под ней три сросшиеся готические буквы kcd. Нужен глиф kingdom_heaven-f1.webp, образец — materials/reference/kingdom_heaven-f1-game.png.",
-      "background": {"css":"linear-gradient(160deg, #d6ccbe, #a89f93)"},
-      "frame": {"color":"#4a443d","glow":"rgba(214,204,190,0.5)"},
-      "pips": {"style":"flat","fill":["#34383c","#15181a"]}
+      "notes": "Светлая кремовая кость, сильно скруглённая, точки чёрные. На единице тёмный знак: корона, под ней три сросшиеся готические буквы kcd. Нужен глиф kingdom_heaven-f1.webp, образец — materials/reference/kingdom_heaven-f1-game.png (в game-faces на единице обычная точка, верить скриншоту).",
+      "background": {"css":"linear-gradient(160deg, #e3ded0, #b7b2a4)"},
+      "frame": {"color":"#64625a","glow":"rgba(227,222,208,0.5)"},
+      "pips": {"style":"flat","fill":["#33302e","#141311"]}
     },
     "devil_head": {
       "status": "draft",
       "icon": "Die_q_devil",
       "notes": "Золотисто-жёлтая, точки вырезаны в тон. Нужен глиф devil_head-f1.webp: голова рогатого чёрта с козлиной бородкой, анфас, тёмно-коричневый контур, как гравировка.",
-      "background": {"css":"linear-gradient(160deg, #f8d383, #c58f24)"},
-      "frame": {"color":"#8a6010"},
-      "pips": {"style":"carved","fill":["#8a5f12","#573a06"]}
+      "background": {"css":"linear-gradient(145deg, #f9d672, #f2ba55 45%, #c69946)"},
+      "frame": {"color":"#6d5426"},
+      "pips": {"style":"carved","fill":["#745929","#443418"]}
     },
     "hugo": {
       "status": "draft",
       "icon": "DieSkull",
       "notes": "Серая кость, точки — кружок с точкой внутри; на двойке череп: две глазницы — это две точки, ниже ряд зубов. Нужен глиф hugo-f2.webp (грань 2, не 1): череп анфас, глазницы крупные и тёмные, чтобы читалась двойка.",
-      "background": {"css":"linear-gradient(160deg, #b4b4aa, #6f6f68)"},
-      "frame": {"color":"#32312c"},
+      "background": {"css":"linear-gradient(160deg, #b8b8af, #8e8e85)"},
+      "frame": {"color":"#4e4e49"},
       "pips": {"style":"ringed","fill":"#262520","size":130}
     },
     "molar": {
       "status": "ready",
       "icon": "DieTeeth_a",
       "notes": "Серая кость, точки — кружок с точкой внутри.",
-      "background": {"css":"linear-gradient(160deg, #b8b7ae, #74726a)"},
-      "frame": {"color":"#383732"},
+      "background": {"css":"linear-gradient(160deg, #bcbbb1, #919086)"},
+      "frame": {"color":"#504f4a"},
       "pips": {"style":"ringed","fill":"#2b2a26","size":130}
     },
     "wisdom_tooth": {
       "status": "ready",
       "icon": "DieTeeth_c",
       "notes": "Тёмно-серая кость, точки — кружок с точкой внутри.",
-      "background": {"css":"linear-gradient(160deg, #92918a, #53524b)"},
-      "frame": {"color":"#252521"},
+      "background": {"css":"linear-gradient(160deg, #86857e, #5d5d56)"},
+      "frame": {"color":"#33332f"},
       "pips": {"style":"ringed","fill":"#1c1c18","size":130}
     },
     "tooth": {
       "status": "ready",
       "icon": "DieTeeth_b",
       "notes": "Желтоватая кость, точки — кружок с точкой внутри.",
-      "background": {"css":"linear-gradient(160deg, #c6b998, #8a7e60)"},
-      "frame": {"color":"#433825"},
+      "background": {"css":"linear-gradient(160deg, #b8af98, #8e856f)"},
+      "frame": {"color":"#4e493d"},
       "pips": {"style":"ringed","fill":"#33291a","size":130}
     },
     "st_stefan": {
       "status": "ready",
       "icon": "Die_k",
       "notes": "Розовато-коричневая, как обожжённая глина, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #d6b3a2, #906c5e)"},
-      "frame": {"color":"#5a3c30"},
-      "pips": {"style":"carved","fill":["#69463a","#40261d"]}
+      "background": {"css":"linear-gradient(145deg, #d7a68e, #bd8e76 45%, #9b7461)"},
+      "frame": {"color":"#554035"},
+      "pips": {"style":"carved","fill":["#5b4439","#352821"]}
     },
     "artist_g": {
       "status": "ready",
       "icon": "Die_c",
       "notes": "Тёмно-зелёная краска, точки жёлтые.",
-      "background": {"css":"linear-gradient(160deg, #4f6a33, #2c3d1c)"},
-      "frame": {"color":"#1a2612"},
-      "pips": {"style":"flat","fill":["#e2d03a","#ab9718"]}
+      "background": {"css":"linear-gradient(160deg, #6b7f50, #44572b)"},
+      "frame": {"color":"#253017"},
+      "pips": {"style":"flat","fill":["#d4ba51","#ad942a"]}
     },
     "artist_r": {
       "status": "ready",
       "icon": "Die_l",
       "notes": "Кирпично-красная, точки вырезаны.",
-      "background": {"css":"linear-gradient(160deg, #c46a4e, #6f3529)"},
-      "frame": {"color":"#442923"},
-      "pips": {"style":"carved","fill":["#431d15","#260d08"]}
+      "background": {"css":"linear-gradient(160deg, #c27e64, #97563d)"},
+      "frame": {"color":"#532f22"},
+      "pips": {"style":"carved","fill":["#583224","#341d15"]}
     },
     "artist_b": {
       "status": "ready",
       "icon": "Die_r",
       "notes": "Сине-бирюзовая краска, точки белые.",
-      "background": {"css":"linear-gradient(160deg, #4f87ab, #244c69)"},
-      "frame": {"color":"#163247"},
-      "pips": {"style":"flat","fill":["#f3f3ee","#c6ced2"]}
+      "background": {"css":"linear-gradient(160deg, #69879f, #425f75)"},
+      "frame": {"color":"#243440"},
+      "pips": {"style":"flat","fill":["#dbdfdc","#bec5bf"]}
     },
     "italia_sunny_edition": {
       "status": "ready",
