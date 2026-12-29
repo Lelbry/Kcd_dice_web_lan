@@ -380,14 +380,11 @@
   #actions-panel .badge-action .label { flex-direction: column; }
   #actions-panel .badge-action .badge-medallion { margin: 0 0 10px; }
 
-  /* The dice put aside stand in a column, they do not take the height from the table */
-  #game > .game-table { flex-direction: row; }
-  #game .locked-tray { width: 42px; height: auto; max-height: 100%; flex-direction: column; padding: 4px 0; }
-  #game .locked-tray > * { margin: 2px 0; }
+  /* The dice put aside: a row on top, as upright, a little lower */
+  #game .locked-tray { height: 36px; }
   #game .locked-tray .die.locked { width: 28px; height: 28px; padding: 3px; }
-  #game .locked-tray .tray-label { font-size: 11px; -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; transform: rotate(180deg); }
 }
-/* Small phones sideways: narrower columns, and the row of dice goes back on top */
+/* Small phones sideways: narrower columns */
 @media (max-height: 500px) and (max-width: 660px) and (orientation: landscape) {
   #game, .phone-tall #game { --side: 142px; --acts: 156px; }
   .phone-short #game { --side: 142px; }
@@ -407,10 +404,7 @@
   #actions-panel .act-icon { width: 24px; height: 24px; margin-right: 7px; }
   #actions-panel [data-action="roll"] { font-size: 17px; }
   #actions-panel.badge-live .badge-action { font-size: 15px; }
-  #game > .game-table { flex-direction: column; }
-  #game .locked-tray { width: auto; height: 34px; flex-direction: row; padding: 0 4px; }
-  #game .locked-tray > * { margin: 0 2px; }
-  #game .locked-tray .tray-label { -webkit-writing-mode: horizontal-tb; writing-mode: horizontal-tb; transform: none; }
+  #game .locked-tray { height: 34px; }
 }
 @media (max-height: 255px) and (orientation: landscape) {
   #game, .phone-short #game { --plaque: 58px; --acts: 120px; --sums: 52px; }

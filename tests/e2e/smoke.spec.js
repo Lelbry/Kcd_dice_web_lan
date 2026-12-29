@@ -239,6 +239,12 @@ test('phone layout: the game menu has sound, help and surrender', async ({ page 
   await page.locator('#ready-btn').click();
   await expect(page.locator('#game')).toBeVisible();
   await expect(page.locator('.topbar .brand')).toBeHidden();
+  // The dice put aside are a row above the table's dice, sideways too.
+  const tray = await page.locator('#locked-tray').boundingBox();
+  const area = await page.locator('#dice-area').boundingBox();
+  expect(tray.y + tray.height).toBeLessThanOrEqual(area.y + 1);
+  expect(tray.width).toBeGreaterThan(area.width - 10);
+
   const menu = page.locator('#phone-menu');
   const open = () => page.locator('#phone-menu-btn').click();
 
