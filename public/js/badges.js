@@ -65,8 +65,9 @@ function tierShort(badge, tier) {
   return chargesWord(st.charges);
 }
 
+// Tier of one badge («золотая»); the lobby switch uses the plural 'tier.*' keys («Золотые»).
 export function tierLabel(tier) {
-  const key = 'tier.' + (tier || 'tin');
+  const key = 'badge.rarity.' + (tier || 'tin');
   const value = t(key);
   if (value !== key) return value;
   return BADGE_TIER_NAMES[tier] || BADGE_TIER_NAMES.tin;

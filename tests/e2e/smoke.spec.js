@@ -45,6 +45,15 @@ async function selectScoringDice(page) {
   });
 }
 
+// Call right after using a badge: true if it worked, false if the bot's Бляха защиты burned it.
+// The bot draws a random badge, so both outcomes are valid.
+async function badgeWorked(page, flash) {
+  const burned = 'Бляха защиты!';
+  const overlay = page.locator('#overlay:not([hidden])');
+  await expect(overlay).toHaveText(new RegExp(`^(${flash}|${burned})$`));
+  return (await page.locator('#overlay').textContent()) !== burned;
+}
+
 test('pocket game with a drawn die (pie) shows its art and plays to a win', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -175,13 +184,13 @@ test('badge mode: pick a badge, use it on a die, read about it in help', async (
   const targets = page.locator('#dice-area .die.badge-target');
   await expect(targets.first()).toBeVisible();
   await expect(page.locator('.badge-target-hint')).toBeVisible();
+  const idx = await targets.first().getAttribute('data-idx');
   await targets.first().click();
+  const worked = await badgeWorked(page, 'Превращение!');
 
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(0);
   await expect(page.locator('#dice-area .die.badge-target')).toHaveCount(0);
-  await page.locator('#log-toggle').click();
-  // The bot draws a random badge: its Бляха защиты may burn the transmutation, which is also a valid outcome.
-  await expect(page.locator('#log-panel')).toContainText(/Бляха превращения — кость|Бляха превращения сгорела/);
+  if (worked) await expect(page.locator(`#dice-area .die[data-idx="${idx}"]`)).toHaveAttribute('data-value', '5');
 
   await page.keyboard.press('KeyT');
   await page.locator('[data-help-tab="badges"]').click();
@@ -407,10 +416,9 @@ test('badge tiers: gold lobby shows gold badges, Fortune rerolls the dice you pi
   await expect(page.locator('#dice-area .die.badge-picked')).toHaveCount(2);
   await expect(useBtn).toHaveText('Перебросить (2)');
   await useBtn.click();
+  await badgeWorked(page, 'Фортуна!');
   await expect(page.locator('#dice-area .die.badge-target')).toHaveCount(0);
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(1);
-  await page.locator('#log-toggle').click();
-  await expect(page.locator('#log-panel')).toContainText(/Бляха фортуны — переброс \[\d, \d\] → \[\d, \d\]|Бляха фортуны сгорела/);
   expect(errors).toEqual([]);
 });
 
@@ -421,19 +429,19 @@ test('Might: armed before the roll, the turn is played with seven dice', async (
   await page.locator('#badge-slot').click();
   await page.locator('#badge-catalog .badge-card[data-badge="might"]').click();
   await page.locator('#ready-btn').click();
+  // Before the first render «Бросить» is enabled in the markup, even if the bot goes first.
+  await expect(page.locator('#badge-bar')).toBeVisible();
   const roll = page.locator('#actions-panel [data-action="roll"]');
   await expect(roll).toBeEnabled({ timeout: 45000 });
   const useBtn = page.locator('.badge-chip.mine .badge-activate');
   await expect(useBtn).toBeEnabled();
   await useBtn.click();
-  // The bot may carry Бляха защиты and burn the charge; then the turn stays at six dice.
-  const burned = page.locator('#log-panel');
+  // If the bot's Бляха защиты burned the charge, the turn stays at six dice.
+  const armed = await badgeWorked(page, 'Сила!');
   await expect(page.locator('.badge-chip.mine .charge.full')).toHaveCount(0);
-  const armed = await page.locator('.badge-chip.mine .badge-chip-flag.hot').count();
   await roll.click();
   await expect(page.locator('#dice-area .die')).toHaveCount(armed ? 7 : 6, { timeout: 5000 });
   if (armed) await expect(page.locator('.badge-chip.mine')).toContainText('+1 кость в этом ходу');
-  else await expect(burned).toContainText('Бляха силы сгорела');
   expect(errors).toEqual([]);
 });
 
