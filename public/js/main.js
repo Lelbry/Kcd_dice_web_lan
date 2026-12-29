@@ -487,15 +487,6 @@ function bindUI() {
     });
   });
 
-  const logToggle = document.getElementById('log-toggle');
-  if (logToggle) {
-    logToggle.addEventListener('click', () => {
-      const panel = document.getElementById('log-panel');
-      if (panel) panel.classList.toggle('collapsed');
-      render(store, lobbyCode);
-    });
-  }
-
   // --- Music controls ---
   // The top bar has the sliders on desktop; on a phone they live in #sound-panel. Both copies stay in sync.
   const muteBtn = document.getElementById('mute-btn');
