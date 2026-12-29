@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// npm run dice-compare — save the /compare page to materials/ as .png and .html, twice:
-// dice-compare has the old look too, dice-game-vs-ours only the game and ours.
+// npm run dice-compare — save the /compare page to materials/ as .png and .html, three times:
+// dice-compare has the old look too, dice-stages the look before the textures, dice-game-vs-ours is a clean
+// gallery of the game and ours.
 // The HTML has its styles and pictures inside, so it opens anywhere, offline too.
 import { spawn, execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +16,8 @@ const OUT = join(ROOT, 'materials');
 const PORT = 8097;
 const PAGES = [
   { name: 'dice-compare', path: '/compare', width: 1240 },
-  { name: 'dice-game-vs-ours', path: '/compare?view=now', width: 1000 },
+  { name: 'dice-stages', path: '/compare?view=stages', width: 1240 },
+  { name: 'dice-game-vs-ours', path: '/compare?view=now', width: 1400 },
 ];
 
 const browser = [

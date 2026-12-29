@@ -56,7 +56,7 @@ test('a full entry becomes CSS variables, faces and a preload list', () => {
   withSprites({ 't.webp': webp(160, 160, { alpha: false }), 'm.webp': webp(160, 160), 'f.webp': webp(160, 160) }, (spriteDir) => {
     const { art, errors } = compileDiceArt(one({
       background: { texture: 't.webp', css: 'linear-gradient(#fff, #000)' },
-      frame: { color: '#123456', glow: 'rgba(1,2,3,0.5)' },
+      frame: { color: '#123456', glow: 'rgba(1,2,3,0.5)', radius: 30 },
       pips: { style: 'carved', fill: '#222222', ring: '#ffffff', ringWidth: 2 },
       watermark: { image: 'm.webp', opacity: 0.3 },
       faces: { 1: { image: 'f.webp', size: 92 }, 6: { image: 'f.webp' } },
@@ -64,6 +64,7 @@ test('a full entry becomes CSS variables, faces and a preload list', () => {
     assert.deepEqual(errors, []);
     assert.match(art.pie.vars['--art-bg'], /^url\("\/img\/dice\/t\.webp\?v=[0-9a-f]{8}"\), linear-gradient\(#fff, #000\)$/);
     assert.equal(art.pie.vars['--art-edge'], '#123456');
+    assert.equal(art.pie.vars['border-radius'], '30%');
     assert.equal(art.pie.vars['--art-pip-ring-w'], '2px');
     assert.equal(art.pie.mark, true);
     assert.equal(art.pie.faces[1].size, 92);

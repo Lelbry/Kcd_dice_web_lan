@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // npm run dice-gallery — every die on every face at game sizes, drafts included. Local only: the page
 // lives here and not in public/, so it never reaches the site. Reload the page after changing the manifest.
+import { existsSync } from 'node:fs';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { compileDiceArt, readManifest, renderModule } from './dice-art-core.js';
@@ -85,6 +86,9 @@ const app = express();
 app.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.get('/', (_req, res) => res.type('html').send(PAGE));
 app.get('/compare', (_req, res) => res.type('html').send(COMPARE_PAGE));
+// Our look before the textures, kept only on the author's disk.
+const BEFORE = fileURLToPath(new URL('../materials/2026-12-29-before-textures/DICE_ART_MANIFEST.json', import.meta.url));
+app.get('/before.json', (_req, res) => res.json(existsSync(BEFORE) ? compileDiceArt(readManifest(BEFORE), { includeDrafts: true }).art : {}));
 app.get('/js/dice-art.js', (_req, res) => res.type('text/javascript').send(renderModule(compile().art)));
 app.get('/gallery.json', (_req, res) => {
   const { errors, drafts } = compile();

@@ -1,5 +1,6 @@
-// Page /compare of the local gallery: the game's icon, our look and the old one side by side.
-// /compare?view=now leaves the old look out.
+// Page /compare of the local gallery: the game's icon, the look before the redesign and ours side by side.
+// /compare?view=stages puts our look before the textures in place of the old one (from materials/, if it is there),
+// /compare?view=now is a gallery of cards: the game and ours only.
 // Icons load from the wiki and are not stored here: the repository is public and the art is not ours.
 const WIKI = 'https://static.wikia.nocookie.net/kingdom-come-deliverance/images/';
 const ICONS = {
@@ -35,27 +36,40 @@ export const COMPARE_PAGE = `<!doctype html>
   .old[data-type="pearl"] .glyph-pearl { color: #b8a8d8; }
   .old[data-type="st_stefan"] .glyph-cross-halo, .old[data-type="holy_trinity"] .glyph-trinity { color: #8a6a10; }
   .old[data-type="antioch"] .glyph-cross { color: #7a2a00; }
-  .now { max-width: 1000px; }
-  .now .r { grid-template-columns: 1fr 84px 140px; }
+  .old[data-type="devil_head"] { box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.45), 0 0 10px 2px #d01818; border-color: #8a1010; }
+  .old[data-type="devil_head"] .glyph-devil { color: #c81e1e; --glyph-cut: #ffcc33; }
+  .old[data-type="kingdom_heaven"] { box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 4px 6px rgba(0,0,0,0.35), 0 0 10px 2px #8fc2ff; }
+  .old[data-type="kingdom_heaven"] .glyph-sun { color: #8a6a10; }
+  /* The gallery of cards */
+  body.now { max-width: none; padding: 44px 40px 36px; background: radial-gradient(ellipse at 50% 0, #4a321d, #24170c 55%, #150d06); }
+  .now h1 { font: 700 40px/1.2 Georgia, 'Times New Roman', serif; color: #f1dca0; margin-bottom: 6px; }
+  .sub { text-align: center; color: #cdb58a; font-size: 16px; margin-bottom: 30px; }
+  .foot { text-align: center; color: #93805f; font-size: 12px; margin-top: 26px; }
+  .now #list { grid-template-columns: repeat(auto-fill, minmax(244px, 1fr)); gap: 16px; }
+  .card { background: linear-gradient(180deg, rgba(255,226,170,0.09), rgba(255,226,170,0.03)); border: 1px solid rgba(217,179,90,0.28); border-radius: 12px; padding: 18px 12px 14px; text-align: center; }
+  .faces { display: flex; justify-content: center; align-items: center; height: 100px; }
+  .faces > div { width: 50%; display: flex; justify-content: center; }
+  .card .icon { width: 98px; height: 98px; }
+  .card .die { zoom: 1.2; cursor: default; }
+  .cap { display: flex; font-size: 12px; color: #a8936c; margin: 8px 0 10px; }
+  .cap span { width: 50%; }
+  .card .name { font: 700 16px/1.25 Georgia, 'Times New Roman', serif; color: #f3e6c8; min-height: 40px; display: flex; align-items: center; justify-content: center; }
   @media (max-width: 1100px) {
     body:not(.now) #list { grid-template-columns: 1fr; }
-    body:not(.now) .head + .head { display: none; }
-  }
-  @media (max-width: 820px) {
-    #list { grid-template-columns: 1fr; }
     .head + .head { display: none; }
   }
   @media (max-width: 560px) {
     body { padding: 12px; }
     .r { grid-template-columns: 1fr 58px 98px 98px; column-gap: 6px; font-size: 12px; }
-    .now .r { grid-template-columns: 1fr 58px 98px; }
+    body.now { padding: 24px 12px; }
+    .now h1 { font-size: 28px; }
     .head { font-size: 11px; }
     .icon { width: 54px; height: 54px; }
     .pair .die { width: 44px; height: 44px; padding: 5px; margin-right: 5px; border-radius: 7px; }
     .pair .pip { width: 8px; height: 8px; }
   }
 </style></head><body>
-<h1>Кости: как в игре и как у нас</h1>
+<h1>Кости: в игре, до и после</h1>
 <div id="list"></div>
 <script type="module">
 import { DICE_TYPES } from '/js/engine/dice-types.js';
@@ -78,35 +92,67 @@ function pair(dt, face) {
   }
   return dice;
 }
-const showOld = new URLSearchParams(location.search).get('view') !== 'now';
-if (!showOld) document.body.classList.add('now');
+const VIEW = new URLSearchParams(location.search).get('view');
+const before = VIEW === 'stages' ? await (await fetch('/before.json')).json() : null;
 const list = document.getElementById('list');
-// One heading per column of the table; a narrow screen has one column and hides the second.
-for (let i = 0; i < 2; i++) {
-  const head = el('div', 'r head');
-  for (const text of ['Кость', 'В игре', 'У нас'].concat(showOld ? ['Было раньше'] : [])) head.appendChild(el('div', '', text));
-  list.appendChild(head);
-}
-for (const dt of DICE_TYPES) {
-  if (!ICONS[icons[dt.id]]) continue;
-  const row = el('div', 'r');
-  row.dataset.id = dt.id;
-  row.appendChild(el('div', 'name', dt.name));
+function icon(dt) {
   const img = el('img', 'icon');
   img.referrerPolicy = 'no-referrer';
   img.alt = 'Иконка из игры';
   img.src = ICONS[icons[dt.id]];
-  row.appendChild(img);
-  const face = Math.min(...Object.keys(dt.faceGlyphs || { 1: 1 }).map(Number));
-  row.appendChild(pair(dt, face));
-  if (showOld) {
-    // Without its art entry a die is drawn the old way.
-    const art = DICE_ART[dt.id];
-    delete DICE_ART[dt.id];
-    row.appendChild(pair(dt, face));
-    if (art) DICE_ART[dt.id] = art;
+  return img;
+}
+// A symbol face when the die has one: Hugo's skull is on the two.
+function symbolFace(dt) {
+  const faces = Object.keys((DICE_ART[dt.id] || { faces: {} }).faces).map(Number);
+  return faces.length ? Math.min(...faces) : 0;
+}
+// Draw with another art entry; without one a die is drawn the old way.
+function withArt(id, other, draw) {
+  const art = DICE_ART[id];
+  if (other) DICE_ART[id] = other; else delete DICE_ART[id];
+  const res = draw();
+  if (art) DICE_ART[id] = art; else delete DICE_ART[id];
+  return res;
+}
+function card(dt) {
+  const box = el('div', 'card');
+  const faces = el('div', 'faces');
+  const game = el('div'), ours = el('div'), cap = el('div', 'cap');
+  game.appendChild(icon(dt));
+  const die = dieElement(symbolFace(dt) || 5, [], dt.id);
+  applyDieColor(die, dt.color, dt.special);
+  ours.appendChild(die);
+  faces.appendChild(game); faces.appendChild(ours);
+  cap.appendChild(el('span', '', 'в игре')); cap.appendChild(el('span', '', 'у нас'));
+  box.appendChild(faces); box.appendChild(cap); box.appendChild(el('div', 'name', dt.name));
+  return box;
+}
+function row(dt) {
+  const r = el('div', 'r');
+  r.dataset.id = dt.id;
+  r.appendChild(el('div', 'name', dt.name));
+  r.appendChild(icon(dt));
+  const face = symbolFace(dt) || (before ? 1 : Math.min(...Object.keys(dt.faceGlyphs || { 1: 1 }).map(Number)));
+  r.appendChild(withArt(dt.id, before && before[dt.id], () => pair(dt, face)));
+  r.appendChild(pair(dt, face));
+  return r;
+}
+const dice = DICE_TYPES.filter((dt) => ICONS[icons[dt.id]]);
+if (VIEW === 'now') {
+  document.body.classList.add('now');
+  document.querySelector('h1').textContent = 'Кости Kingdom Come: Deliverance II';
+  document.body.insertBefore(el('div', 'sub', 'Как они выглядят в игре и как у нас'), list);
+  document.body.appendChild(el('div', 'foot', 'Иконки «в игре»: Kingdom Come: Deliverance II, Warhorse Studios'));
+  for (const dt of dice) list.appendChild(card(dt));
+} else {
+  // One heading per column of the table; a narrow screen has one column and hides the second.
+  for (let i = 0; i < 2; i++) {
+    const head = el('div', 'r head');
+    for (const text of ['Кость', 'В игре'].concat(before ? ['До Antigravity', 'Сейчас'] : ['Было', 'Стало'])) head.appendChild(el('div', '', text));
+    list.appendChild(head);
   }
-  list.appendChild(row);
+  for (const dt of dice) list.appendChild(row(dt));
 }
 // The exporter needs to know when everything is drawn and how tall the page is.
 await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));

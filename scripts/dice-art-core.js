@@ -26,7 +26,7 @@ const PIP_STYLES = ['flat', 'carved', 'inlay', 'ringed'];
 const KEYS = {
   die: ['status', 'background', 'frame', 'pips', 'watermark', 'faces', 'icon', 'notes'],
   background: ['texture', 'css'],
-  frame: ['color', 'glow', 'outerGlow'],
+  frame: ['color', 'glow', 'outerGlow', 'radius'],
   pips: ['style', 'fill', 'ring', 'ringWidth', 'size'],
   watermark: ['image', 'size', 'opacity'],
   face: ['image', 'size', 'halo'],
@@ -126,6 +126,9 @@ function compileDie(id, die, spriteDir) {
   if (frame.color !== undefined) vars['--art-edge'] = color(frame.color, 'frame.color');
   if (frame.glow !== undefined) vars['--art-glow'] = color(frame.glow, 'frame.glow');
   if (frame.outerGlow !== undefined) vars['--art-glow-outer'] = color(frame.outerGlow, 'frame.outerGlow');
+
+  // Corners of a worn, rounded die; without it every die has the same 12px corners of dice.css.
+  if (frame.radius !== undefined) vars['border-radius'] = `${number(frame.radius, 'frame.radius', 5, 45, 17)}%`;
 
   const pips = section(die.pips, 'pips', KEYS.pips);
   const pipStyle = pips.style === undefined ? 'flat' : pips.style;
